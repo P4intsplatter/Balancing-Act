@@ -1,6 +1,6 @@
 # Balancing-Act: Design Document
 
-**Status:** Draft 4, for review. Items marked *(proposed)* have not been agreed yet. All numbers are placeholders until playtesting.
+**Status:** Draft 7, for review. Items marked *(proposed)* have not been agreed yet. Numbers have been balanced with simulated players only, and will change after real students play.
 
 **Teacher and designer document.** It explains the Resilience bar, which students are meant to work out themselves. Do not share it with students.
 
@@ -62,6 +62,7 @@ Each turn, the student:
 - Every reading that is too high or too low reduces the bar. Highs and lows never cancel out.
 - Clicking a sampling point shows what is off and the likely cause.
 - Healthy soil levels are **low**, because this is a nutrient-poor ecosystem.
+- Some nitrogen is lost each season. Without enough decomposers and plants that add nitrogen, a neglected soil slowly runs short.
 - Animal shortages appear as slower growth and reproduction.
 
 ### Resilience: the "aha moment"
@@ -72,6 +73,12 @@ Behind the scenes, the bar is based on:
 - **Diet options:** can consumers switch foods?
 - **Population buffer:** are populations comfortably above their minimum?
 
+The bar only describes the ecosystem. It never gives a hidden bonus. Resilient ecosystems recover better because of three rules in the engine:
+
+- **Different weaknesses:** species in the same niche are hurt by different events. A flood hits Earthworm hard but barely affects Fly.
+- **Specialists starve:** a species with one food source suffers when that food crashes.
+- **Small populations recover slowly:** a species reduced to a few survivors takes much longer to bounce back.
+
 **Rule for the game:** never state this formula in the tutorial, tooltips, warnings, or final report. Students see the bar move after their choices, then see how well they recover. The final report shows the evidence, and students draw the conclusion.
 
 ### Energy
@@ -81,8 +88,8 @@ Behind the scenes, the bar is based on:
 
 ### Freedom
 
-- Students earn 2 points each season *(proposed)*.
-- They earn 1 extra point when three niches have an established backup species, and another when four do *(proposed)*.
+- Students start with 2 points and earn 1 each season. Points should feel scarce enough that each choice matters.
+- They earn 1 extra point when three niches have an established backup species, and another when four do. A complex food web can triple a student's income.
 - The game says only "Your food web is opening up new options," which is a second clue about resilience.
 - **Unlimited banking:** unused points never expire, so students can save toward a plan.
 - **Up to 4 actions per season,** no matter how many points are banked. A student can respond to a disaster but cannot rebuild everything overnight.
@@ -92,10 +99,16 @@ Behind the scenes, the bar is based on:
 | Action | Cost | Main effect | Possible downside |
 |---|---|---|---|
 | Introduce a species | 2 | Adds a small, delicate population, or restores a lost one | Not established for two seasons; fails without enough food or energy |
-| Prescribed burn | 1 | Lowers fuel, opens the groundcover | Short-term loss of plants and some nitrogen |
+| Prescribed burn | 1 | Lowers fuel, opens the groundcover | Short-term loss of plants and some nitrogen; harms groundcover if used again within a year |
 | Thin shrubs | 1 | Lowers fuel somewhat | Fewer benefits than fire |
 | Add fertilizer | 1 | Raises soil nitrogen | Too much favors a few plants and lowers diversity |
 | Reduce a population | 1 | Limits overgrazing | Less food for predators |
+
+### Timing a burn
+
+- Groundcover needs **about a year (4 seasons)** to recover from any fire, whether planned or from lightning.
+- A planned burn before then sets groundcover back and gives no growth boost. The game shows a "still recovering from fire" warning first.
+- Lightning soon after a planned burn is mild, because there is little fuel left. Students are never penalized for it.
 
 ### Getting established: "Don't count your squirrel"
 
@@ -140,13 +153,15 @@ The six niches are producer, primary consumer, insect eater, predator, decompose
 
 **Balancing Squirrel:** Squirrel struggles on pine seeds alone, so it does well only after Oak is established.
 
+**Balancing Mouse and Grasshopper:** they compete for the same plants. Without enough predators, Mouse booms, groundcover shrinks, and Grasshopper starves. Scarce prey are harder to find, so hunting alone rarely wipes out a species.
+
 **Species limit:** the first version stops at 16. Each addition makes crashes harder for students to trace.
 
 ## 7. Disturbances
 
 | Event | Timing | What it does | What helps |
 |---|---|---|---|
-| **Hurricane** | Visible countdown to each year's season; strength varies | Knocks down Pine, reduces animals, adds dead matter and fuel | Healthy populations, decomposers |
+| **Hurricane** | Visible countdown to each year's season; strength varies | Knocks down Pine and Oak, reduces animals, adds fuel, and leaves debris that smothers groundcover until decomposers clear it | Healthy populations, decomposers |
 | **Fire** | Risk meter; lightning timing varies | Low fuel: gentle groundcover fire. High fuel: severe fire | Prescribed burns, thinning |
 | **Flood** | Forecast one season ahead | Washes nitrogen from soil; reduces Earthworm, Mouse, and Grasshopper | Plant cover, backup decomposers and prey |
 | **Drought** | Forecast one season ahead | Slows producers, shrinks the energy supply, raises fire risk | Varied producers, not too many consumers |
@@ -187,9 +202,10 @@ Every crash needs **a warning, a traceable cause, and a short explanation afterw
 
 | Cause | Warning | Result |
 |---|---|---|
-| Too few predators | Deer or Mouse rising, groundcover shrinking | Overgrazing, then starvation |
+| Too few predators | Deer or Mouse rising, groundcover shrinking | Overgrazing, then grazers starve |
 | Too few decomposers | Dead matter building up, soil nitrogen falling | Producers decline, then everything above them |
 | No fire | Fuel, Yaupon, and any Oak rising | Wiregrass declines; severe fire if lightning strikes |
+| Burning too often | "Still recovering from fire" showing | Groundcover never regrows, and grazers go hungry |
 | Too much fertilizer | Soil nitrogen high, one plant spreading | Plant diversity falls |
 | Too many predators | Prey falling, energy shortage | Predators starve |
 
@@ -207,7 +223,7 @@ Points are earned a little at a time, with partial credit, so small improvements
 | **Biodiversity: niches** | 40 | Up to 2 per season for niches filled |
 | **Nutrient Balance** | 60 | Up to 1 per season at each of the three sampling points |
 | **Survival** | 30 | Share of established species that make it through moderate and major events |
-| **Recovery** | 30 | Populations three seasons after those events, compared with just before |
+| **Recovery** | 30 | Populations three seasons after those events, compared with just before. Species that were already struggling are compared with a healthy level instead |
 
 - Fractions are tracked during play and rounded only in the final score.
 - Survival and Recovery average across events.
@@ -262,6 +278,7 @@ NGSS guides the design. **Lesson plans and other front-facing documents use the 
 | A species matters as soon as it arrives | It must survive and fill its niche first |
 | Balance means nothing changes | Healthy ecosystems change and recover |
 | Fire is always bad | Regular, small fires help this ecosystem |
+| If some fire is good, more is better | Plants need time to regrow between fires |
 | More nutrients are always better | Too much can reduce diversity |
 | More species always means more stable | Backup roles and strong food sources matter most |
 | Scavengers and decomposers are the same | Scavengers eat remains; decomposers break them down into nutrients |
@@ -275,7 +292,28 @@ NGSS guides the design. **Lesson plans and other front-facing documents use the 
 - Uses short text at a 9th grade reading level or below.
 - Stores species, niches, and events as data, separate from the engine, so new ecosystems can be added.
 
-## 15. First version
+## 15. Engine prototype results
+
+The rules run in `src/engine.js`, with species in `src/flatwoods.js` and event schedules in `src/scenarios.js`. Run `npm test` for the checks and `npm run balance` for the full report.
+
+Average scores from simulated players across all 20 schedules:
+
+| Play style | Score out of 200 |
+|---|---|
+| Food web builder | 168 |
+| Fire and soil manager | 160 |
+| Steady planner | 158 |
+| Never burns | 146 |
+| Banks points, then rebuilds | 111 |
+| Clicks at random | 109 |
+| Does nothing | 92 |
+| Fertilizes every season | 68 |
+
+- **Resilience is real:** a higher bar before an event goes with coming through it better (correlation about 0.6). Backups help least in hurricanes.
+- **Still to watch:** careful simulated players still finish with unspent Freedom points.
+- **Not yet tested:** real students, and play in a browser.
+
+## 16. First version
 
 **Included:** one ecosystem, 16 species, five actions, four disturbance types, the shared tutorial, randomized individual games, all bars and resources, and a final report.
 
@@ -283,8 +321,8 @@ NGSS guides the design. **Lesson plans and other front-facing documents use the 
 
 **Ready for class when:**
 
-- Doing nothing leads to a gradual, explainable decline.
-- At least two different strategies can score well.
+- Doing nothing leads to a gradual, explainable decline and scores below 100.
+- At least two different strategies can score well, at least 40 points ahead of random clicking.
 - The same strategy scores similarly across the scenario pool.
 - Each crash in section 9 can be caused on purpose and explained by a student.
 - Test players can work out what Resilience measures without being told.

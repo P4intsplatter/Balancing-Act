@@ -1,0 +1,9 @@
+{
+  "name": "balancing-act",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "balance": "node tools/balance.js"
+  }
+}
