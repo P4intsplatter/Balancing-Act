@@ -57,14 +57,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .up { color: var(--pine); }
 .dn { color: var(--alert); }
 .n { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--pine); color: #fff; font-size: 12px; font-weight: 700; }
-.helped, .hurt { position: relative; }
-.helped { box-shadow: 0 0 0 4px #2f9e63; }
-.hurt { box-shadow: 0 0 0 4px #c2410c; }
-.helped::after, .hurt::after { position: absolute; right: 6px; top: -12px; padding: 1px 8px; border-radius: 4px; color: #fff; font-size: 13px; font-weight: 700; z-index: 2; }
-.helped::after { content: '▲ helps'; background: #1f7a4a; }
-.hurt::after { content: '▼ hurts'; background: #b03a0a; }
-.gauges .hurt.risk::after { content: '▲ more fire risk'; }
-.gauges > div { border-radius: 4px; }
+/* After a click, what the card affects flashes twice and fades: solid green helps, dashed orange hurts. */
+.gauges > div { position: relative; }
+.helped::after, .hurt::after { content: ''; position: absolute; inset: -5px; border: 5px solid #2f9e63; border-radius: 10px; opacity: 0; pointer-events: none; z-index: 2; animation: flash 2.4s ease-in-out; }
+.hurt::after { border: 5px dashed #d9480f; }
+@keyframes flash { 0%, 100% { opacity: 0; } 20%, 65% { opacity: 1; } 42% { opacity: .15; } }
+@keyframes hold { 0%, 100% { opacity: 0; } 10%, 75% { opacity: 1; } }
 .card.down .tag { color: var(--alert); font-weight: 700; }
 .card[aria-disabled="true"] { border-color: var(--line); cursor: default; }
 .card[aria-disabled="true"] .plus { color: #7b877f; }
@@ -100,7 +98,7 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
   .clock { flex-basis: 100%; }
   .gauges { gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .land i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .land i { transition: none; } .helped::after, .hurt::after { animation-name: hold; } }
 </style>
 </head>
 <body>
@@ -315,29 +313,20 @@ const RACE = (() => {
   const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-  // The stats line on each card, and the glow that shows what a card affects.
+  // The stats line on each card, and the flash that shows what a card affects.
   const icons = (list) => list.map((t) => (t === 'soil' ? '<b class="n">N</b>' : SPECIES[t].pic)).join(' ');
   const names = (list) => list.map((t) => (t === 'soil' ? 'soil nitrogen' : SPECIES[t].name)).join(', ');
   const stat = (kind, word, list) => (list.length ? `<span class="${kind}">${word} <span aria-hidden="true">${icons(list)}</span><span class="sr">${names(list)}.</span></span>` : '');
   const stats = (x) => stat('up', '▲ Helps', x.helps) + stat('dn', '▼ Hurts', x.hurts)
     + (x.fire ? `<span class="dn">Fire risk <span aria-hidden="true">${'🔥'.repeat(x.fire)}</span><span class="sr">${x.fire} of 3.</span></span>` : '');
   const box = (t) => (t === 'soil' ? $('soilbox') : cards[t].b);
-  let glowing = null, holdUntil = 0;
-  function glow(x) {
+  function flash(x) {
     for (const el of [$('soilbox'), $('fuelbox'), ...IDS.map((id) => cards[id].b)]) el.classList.remove('helped', 'hurt');
-    glowing = x;
     if (!x) return;
+    void $('game').offsetWidth; // lets the flash start over when cards are clicked quickly
     for (const t of x.helps) box(t).classList.add('helped');
     for (const t of x.hurts) box(t).classList.add('hurt');
     if (x.fire) $('fuelbox').classList.add('hurt');
-  }
-  function glowFor(b, x) { // point at a card, or tap it, to see what it affects
-    const fade = () => setTimeout(() => { if (glowing === x && performance.now() >= holdUntil && !b.matches(':hover')) glow(null); }, Math.max(0, holdUntil - performance.now()) + 20);
-    b.addEventListener('pointerenter', () => glow(x));
-    b.addEventListener('pointerleave', fade);
-    b.addEventListener('focus', () => { if (b.matches(':focus-visible')) glow(x); });
-    b.addEventListener('blur', fade);
-    b.addEventListener('click', () => { glow(x); holdUntil = performance.now() + 1500; fade(); });
   }
 
   // Build the cards and the landscape once, then only update them.
@@ -346,8 +335,7 @@ const RACE = (() => {
     const b = document.createElement('button');
     b.className = 'card';
     b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="plus" aria-hidden="true">+</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span><span class="fx">${stats(SPECIES[id])}</span>`;
-    b.onclick = () => { if (running && RACE.act(g, id)) { b.classList.remove('fresh'); draw(); } };
-    glowFor(b, SPECIES[id]);
+    b.onclick = () => { flash(SPECIES[id]); if (running && RACE.act(g, id)) { b.classList.remove('fresh'); draw(); } };
     $('cards').append(b);
     cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('.meter b'), plus: b.querySelector('.plus'), pics: [] };
   }
@@ -374,7 +362,7 @@ const RACE = (() => {
       if (e.type === 'crash' && !['hurricane', 'wildfire'].includes(e.cause)) news(`${PLURAL[e.id]} ${WHY[e.cause]}!`, 4);
       if (e.type === 'wildfire') { news('🔥 Wildfire! Too much fuel.', 5); sky('fire', 3); }
       if (e.type === 'burn') sky('fire', 1.5);
-      if (e.type === 'hurricane') { news('🌀 Hurricane!', 2.5); sky('storm', 4); }
+      if (e.type === 'hurricane') { news('🌀 Hurricane!', 2.5); sky('storm', 4); flash(null); }
     }
   }
 
@@ -382,7 +370,6 @@ const RACE = (() => {
     const before = g.t < STORM, left = before ? STORM - g.t : END - g.t;
     $('game').classList.toggle('watching', !before);
     for (const el of [$('cards'), $('burn')]) el.inert = !before;
-    if (!before && glowing) glow(null);
     text($('time'), clock(Math.ceil(left)));
     text($('phase'), before ? 'until the hurricane 🌀' : 'to bounce back on its own');
     scale($('timebar'), before ? left / STORM : left / (END - STORM));
@@ -439,7 +426,7 @@ const RACE = (() => {
     seen = owed = newsUntil = skyUntil = 0;
     for (const id of IDS) cards[id].b.classList.remove('fresh');
     $('land').classList.remove('fire', 'storm');
-    glow(null);
+    flash(null);
     $('dialog').close();
     running = true;
     news('Tap a plant to start', 6);
@@ -467,9 +454,8 @@ const RACE = (() => {
       <button class="big">Play again</button>`);
   }
 
-  $('burn').onclick = () => { if (running && RACE.act(g, 'burn')) { readEvents(); draw(); } };
+  $('burn').onclick = () => { flash(BURN); if (running && RACE.act(g, 'burn')) { readEvents(); draw(); } };
   $('burnfx').innerHTML = stats(BURN) + '<span class="up">Clears 🔥</span>';
-  glowFor($('burn'), BURN);
   $('speed').oninput = setSpeed;
   setSpeed();
   $('dialog').addEventListener('cancel', (e) => e.preventDefault());
