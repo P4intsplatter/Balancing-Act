@@ -10,7 +10,7 @@ http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   const file = path === '/' ? 'index.html' : path.slice(1);
   // Only the page's own files are served.
-  if (!/^(index\.html|style\.css|src\/[a-z]+\.js|dist\/[a-z-]+\.html)$/.test(file)) { res.writeHead(404).end('Not found'); return; }
+  if (!/^(index\.html|race\.html|style\.css|src\/[a-z]+\.js|dist\/[a-z-]+\.html)$/.test(file)) { res.writeHead(404).end('Not found'); return; }
   try {
     const body = await readFile(new URL(file, new URL('..', import.meta.url)));
     res.writeHead(200, { 'content-type': `${TYPES[file.split('.').pop()]}; charset=utf-8`, 'cache-control': 'no-store' }).end(body);

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balancing-Act: Storm Race (test version)</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light; --ink: #1d2a22; --soft: #55635a; --line: #cfd8d1; --pine: #1f5c3d; --alert: #9a3412; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #f3f6f3; color: var(--ink); font: 16px/1.35 system-ui, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.plain { min-height: 44px; padding: 6px 16px; border: 1px solid var(--pine); border-radius: 6px; background: #fff; color: var(--pine); font-weight: 600; }
+.plain[aria-pressed="true"], .big { background: var(--pine); color: #fff; }
+.big { min-height: 52px; padding: 8px 32px; border: 0; border-radius: 6px; font-size: 20px; font-weight: 700; }
+
+.top { display: flex; gap: 12px; align-items: center; }
+.clock { flex: 1; display: flex; gap: 12px; align-items: center; }
+.clock strong { font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; min-width: 2.6em; }
+.clock.soon strong { color: var(--alert); }
+.track { flex: 1; }
+.track small { font-weight: 600; }
+
+.meter { display: block; position: relative; height: 12px; background: #dbe3dd; border-radius: 3px; overflow: hidden; }
+.meter b { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--pine); }
+.meter em { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+.locked .meter em { display: none; }
+.storm b { background: #1f5b8f; }
+.fuel b { background: #c2410c; }
+.mystery b { background: #6b4ba3; }
+.gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.gauges label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
+
+.land { position: relative; height: 210px; border-radius: 8px; overflow: hidden; background: linear-gradient(#cfe6f2 0 38%, #b99f78 38%); }
+.land.storm { background: linear-gradient(#73828c 0 38%, #8d7a5d 38%); }
+.land.fire { background: linear-gradient(#e9b384 0 38%, #7a5137 38%); }
+.land i { position: absolute; font-style: normal; transform: translate(-50%, -100%) scale(0); transition: transform .5s; }
+.land i.on { transform: translate(-50%, -100%) scale(1); }
+.news { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 20px; font-weight: 700; }
+.news span { background: #fff; padding: 4px 14px; border-radius: 6px; }
+.news span:empty { display: none; }
+
+.charge { display: grid; grid-template-columns: 9em 1fr; gap: 10px; align-items: center; }
+.charge .meter b { background: #e0a100; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.card { position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 2px 8px; align-items: center; text-align: left; min-height: 92px; padding: 10px; background: #fff; border: 2px solid var(--pine); border-radius: 8px; overflow: hidden; }
+.card .pic { font-size: 34px; grid-row: 1 / 3; }
+.card .name { font-weight: 700; }
+.card .plus { font-weight: 700; color: var(--pine); font-size: 24px; line-height: 1; }
+.card .tag { grid-column: 2 / 4; color: var(--soft); }
+.card .meter { grid-column: 1 / 4; }
+.card.down .tag { color: var(--alert); font-weight: 700; }
+.card[aria-disabled="true"] { border-color: var(--line); cursor: default; }
+.card[aria-disabled="true"] .plus { color: #7b877f; }
+.card.locked { background: #e7ebe8; border-style: dashed; border-color: #9aa69e; }
+.card.locked .pic { filter: grayscale(1); opacity: .55; }
+.card.locked .meter b { background: #6f7d74; }
+.card.fresh { border-color: #e0a100; background: #fff8df; }
+.burn { min-height: 54px; padding: 6px 22px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; font-weight: 700; font-size: 18px; }
+.burn[aria-disabled="true"] { border-color: var(--line); color: #69756d; cursor: default; }
+
+dialog { border: 0; border-radius: 8px; padding: 28px; width: min(540px, calc(100% - 24px)); text-align: center; color: var(--ink); }
+dialog::backdrop { background: rgb(20 35 27 / .6); }
+dialog > div { display: grid; gap: 18px; justify-items: center; }
+dialog h1 { font-size: 28px; line-height: 1.15; }
+.result { display: flex; gap: 8px; font-size: 38px; }
+.result span { display: grid; font-size: 38px; }
+.result .gone { filter: grayscale(1); opacity: .4; }
+.result small { font-size: 15px; font-weight: 700; }
+
+@media (max-width: 640px) {
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .card { grid-template-columns: 34px 1fr auto; padding: 8px; }
+  .card .pic { font-size: 26px; }
+  .card .name { font-size: 15px; }
+  .card .plus { font-size: 16px; }
+  .top { flex-wrap: wrap; }
+  .clock { flex-basis: 100%; }
+  .land { height: 150px; }
+  .gauges { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .land i { transition: none; } }
+</style>
+</head>
+<body>
+<main id="game">
+  <h1 class="sr">Balancing-Act: Storm Race</h1>
+  <div class="top">
+    <div class="clock" id="clock"><strong id="time">4:00</strong><div class="track"><small id="phase">until the hurricane 🌀</small><span class="meter storm"><b id="timebar"></b></span></div></div>
+    <button class="plain" id="slow" aria-pressed="false">Slow</button>
+    <button class="plain" id="pause" aria-pressed="false">Pause</button>
+  </div>
+  <div class="land" id="land"><p class="news"><span id="news"></span></p></div>
+  <div class="gauges">
+    <div><label>Soil nitrogen <span id="soilword"></span></label><span class="meter"><b id="soil"></b></span></div>
+    <div><label>Resilience <span aria-hidden="true">?</span></label><span class="meter mystery"><b id="resilience"></b></span></div>
+    <div><label>Fire fuel <span id="fuelword"></span></label><span class="meter fuel"><b id="fuel"></b></span></div>
+  </div>
+  <div class="charge" id="charge"><strong id="chargeword">Ready!</strong><span class="meter"><b id="chargebar"></b></span></div>
+  <div class="cards" id="cards"></div>
+  <button class="burn" id="burn">🔥 Small burn</button>
+</main>
+<div class="sr" id="announce" aria-live="polite"></div>
+<dialog id="dialog"><div id="dialogbody"></div></dialog>
+
+<script id="rules">
+// The rules. No randomness: the same choices at the same moments give the same result.
+// TEACHER NOTE: resilience() is the mystery bar. Students should work it out by playing.
+const RACE = (() => {
+  const STEP = 0.25, STORM = 240, END = 285, RECHARGE = 4.5;
+  const SPECIES = {
+    wiregrass: { name: 'Wiregrass', pic: '🌾', add: 10, healthy: 25, unlock: null },
+    pea: { name: 'Partridge pea', pic: '🌼', add: 10, healthy: 25, unlock: null },
+    yaupon: { name: 'Yaupon', pic: '🌳', add: 10, healthy: 25, unlock: { of: 'soil', need: 42, text: 'Needs soil nitrogen' } },
+    grasshopper: { name: 'Grasshopper', pic: '🦗', add: 12, healthy: 25, unlock: { of: 'plants', need: 75, text: 'Needs more plants' } },
+    mouse: { name: 'Mouse', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs more yaupon' } },
+    coyote: { name: 'Coyote', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs more mice' } },
+  };
+  const IDS = Object.keys(SPECIES);
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+  function newRace() {
+    const zero = () => Object.fromEntries(IDS.map((id) => [id, 0]));
+    return {
+      t: 0, soil: 20, fuel: 0, charge: 1, pop: zero(), trend: zero(), peak: zero(), blame: Object.fromEntries(IDS.map((id) => [id, {}])),
+      tag: Object.fromEntries(IDS.map((id) => [id, ''])), open: { wiregrass: true, pea: true }, lastFire: -99, struck: {}, crashes: [], events: [], beforeStorm: null, over: false,
+    };
+  }
+
+  const level = (g, what) => (what === 'soil' ? g.soil : what === 'plants' ? g.pop.wiregrass + g.pop.pea : g.pop[what]);
+  const unlockShare = (g, id) => (g.open[id] ? 1 : clamp(level(g, SPECIES[id].unlock.of) / SPECIES[id].unlock.need, 0, 1));
+  const thriving = (g) => IDS.filter((id) => g.pop[id] >= SPECIES[id].healthy);
+
+  function canDo(g, what) {
+    if (g.t >= STORM || g.charge < 1) return false; // after the storm, the woods are on their own
+    return what === 'burn' ? g.fuel >= 10 : !!g.open[what] && g.pop[what] < 95;
+  }
+
+  function act(g, what) {
+    if (!canDo(g, what)) return false;
+    g.charge = 0;
+    if (what === 'burn') {
+      fire(g, false);
+    } else {
+      g.pop[what] = Math.min(100, g.pop[what] + SPECIES[what].add);
+    }
+    return true;
+  }
+
+  function hit(g, id, share, cause) {
+    const drop = g.pop[id] * clamp(share, 0, 0.95);
+    g.pop[id] -= drop;
+    if (share > 0.2) g.struck[id] = cause;
+    g.blame[id][cause] = (g.blame[id][cause] ?? 0) + drop;
+  }
+
+  const regrowing = (g) => g.t - g.lastFire < 40;
+
+  // Little fuel makes a gentle fire. Lots of fuel makes a severe one.
+  function fire(g, wild) {
+    const heat = wild ? 1 : clamp((g.fuel - 50) / 50, 0, 0.8);
+    const tooSoon = regrowing(g);
+    const cause = wild ? 'wildfire' : tooSoon ? 'burned too soon' : 'burned';
+    hit(g, 'yaupon', 0.6 + 0.2 * heat, cause);
+    for (const id of ['wiregrass', 'pea']) hit(g, id, 0.1 + 0.55 * heat + (tooSoon ? 0.5 : 0), cause);
+    for (const id of ['grasshopper', 'mouse', 'coyote']) hit(g, id, 0.04 + 0.6 * heat, cause);
+    g.fuel = 0;
+    g.lastFire = g.t;
+    g.events.push({ t: g.t, type: wild ? 'wildfire' : 'burn' });
+  }
+
+  function storm(g) {
+    g.beforeStorm = { ...g.pop };
+    const shelter = 1 - 0.4 * Math.min(1, g.pop.yaupon / 40); // shrubs shelter animals
+    const roots = Math.min(1, g.pop.wiregrass / 60); // roots hold the soil
+    for (const [id, share] of Object.entries({ wiregrass: 0.35, pea: 0.5, yaupon: 0.35, grasshopper: 0.75 * shelter, mouse: 0.7 * shelter, coyote: 0.6 * shelter })) hit(g, id, share, 'hurricane');
+    g.soil *= 1 - 0.6 * (1 - 0.6 * roots);
+    g.fuel = Math.min(85, g.fuel + 15);
+    g.events.push({ t: g.t, type: 'hurricane' });
+  }
+
+  function step(g) {
+    if (g.over) return;
+    const p = { ...g.pop }, dt = STEP;
+    const change = {}, why = {};
+    for (const id of IDS) { change[id] = 0; why[id] = {}; }
+    const gain = (id, rate) => { change[id] += p[id] * rate; };
+    const loss = (id, rate, cause) => { change[id] -= p[id] * rate; why[id][cause] = (why[id][cause] ?? 0) + p[id] * rate; };
+
+    // Plants: nitrogen, light, and room.
+    const fed = clamp(g.soil / 35, 0.1, 1);
+    const light = 1 - 0.8 * clamp((p.yaupon - 40) / 50, 0, 1);
+    const grow = (id, rate, cap, n) => {
+      const room = 1 - p[id] / cap;
+      if (room > 0) gain(id, rate * n * room);
+      else loss(id, Math.min(0.06, -0.05 * room), light < 0.95 && id !== 'yaupon' ? 'shaded' : 'crowded');
+    };
+    grow('wiregrass', 0.075, 100 * light, fed);
+    grow('pea', 0.07, 70 * light, 1);
+    grow('yaupon', 0.042, 100, fed);
+    if (fed < 0.6) for (const id of ['wiregrass', 'yaupon']) loss(id, 0.03 * (1 - fed), 'low nitrogen');
+
+    // Plant eaters share the same plants. Mice also eat yaupon berries.
+    const plants = p.wiregrass + p.pea, berries = 0.5 * p.yaupon;
+    const want = 0.55 * p.grasshopper + 1.1 * p.mouse;
+    const fromPlants = 0.55 * p.grasshopper + 1.1 * p.mouse * (plants / (plants + berries || 1));
+    const grazing = fromPlants / (plants + 1);
+    for (const id of ['wiregrass', 'pea']) loss(id, 0.016 * Math.min(grazing, 1) + 0.13 * clamp(grazing - 0.6, 0, 1), 'eaten');
+    const eat = (id, food, need, rate, cap) => {
+      const full = food / (need + 0.01);
+      if (full >= 1) gain(id, rate * Math.min(1, full - 1) * Math.max(0, 1 - p[id] / cap));
+      else loss(id, 0.1 * (1 - full), 'hungry');
+    };
+    eat('grasshopper', plants, want, 0.06, 65);
+    eat('mouse', plants + berries, want, 0.05, 100);
+
+    // Coyotes need plenty of mice. Scarce mice are harder to find.
+    const hunting = 1.3 * p.coyote / (p.mouse + 1);
+    loss('mouse', 0.04 * Math.min(hunting, 2.5) * clamp(p.mouse / 25, 0.3, 1), 'eaten');
+    eat('coyote', p.mouse, 1.3 * p.coyote, 0.03, 60);
+    loss('coyote', 0.002, 'old age');
+
+    for (const id of IDS) {
+      const was = g.pop[id];
+      g.pop[id] = clamp(was + change[id] * dt, 0, 100);
+      if (g.pop[id] < 2) g.pop[id] = 0;
+      g.trend[id] += 0.25 * (change[id] - g.trend[id]);
+      for (const cause of Object.keys(g.blame[id])) g.blame[id][cause] *= 0.985;
+      for (const [cause, amount] of Object.entries(why[id])) g.blame[id][cause] = (g.blame[id][cause] ?? 0) + amount * dt;
+      const worst = Object.entries(why[id]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+      g.tag[id] = !was ? '' : g.trend[id] < -0.12 ? worst : g.trend[id] > 0.12 ? 'growing' : 'steady';
+    }
+
+    // Peas add nitrogen. Animal waste returns some. Other plants use it up.
+    g.soil = clamp(g.soil + dt * (0.2 + 0.022 * p.pea + 0.003 * (p.grasshopper + p.mouse + p.coyote) - 0.012 * g.soil - 0.004 * p.wiregrass - 0.004 * p.yaupon), 0, 100);
+    g.fuel = clamp(g.fuel + dt * (0.001 * p.pea + 0.003 * p.wiregrass + 0.009 * p.yaupon), 0, 100);
+    g.charge = Math.min(1, g.charge + dt / RECHARGE);
+    g.t += dt;
+
+    if (g.fuel >= 100) fire(g, true);
+    if (g.t === STORM) storm(g);
+    for (const id of IDS) {
+      if (!g.open[id] && unlockShare(g, id) >= 1) { g.open[id] = true; g.events.push({ t: g.t, type: 'unlock', id }); }
+      g.peak[id] = Math.max(g.peak[id], g.pop[id]);
+      if (g.peak[id] >= 30 && g.pop[id] < 0.4 * g.peak[id]) {
+        const cause = g.struck[id] ?? Object.entries(g.blame[id]).sort((a, b) => b[1] - a[1])[0][0];
+        g.peak[id] = g.pop[id];
+        if (id === 'yaupon' && cause.startsWith('burned')) continue; // clearing shrubs is what a burn is for
+        g.crashes.push({ t: g.t, id, cause });
+        g.events.push({ t: g.t, type: 'crash', id, cause });
+      }
+    }
+    g.struck = {};
+    if (g.t >= END) g.over = true;
+  }
+
+  function resilience(g) {
+    return IDS.reduce((a, id) => a + Math.min(1, g.pop[id] / (1.8 * SPECIES[id].healthy)), 0) / IDS.length;
+  }
+
+  return { STEP, STORM, END, SPECIES, IDS, newRace, step, act, canDo, unlockShare, thriving, regrowing, resilience };
+})();
+</script>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const { SPECIES, IDS, STORM, END, STEP } = RACE;
+  const KEY = 'balancing-act-race-best';
+  const SAY = {
+    eaten: 'being eaten', hungry: 'hungry!', shaded: 'too shady', crowded: 'crowded', 'low nitrogen': 'needs nitrogen',
+    'old age': 'steady', growing: 'growing', steady: 'steady', '': 'none yet',
+  };
+  const WHY = {
+    eaten: 'got eaten too fast', hungry: 'ran out of food', shaded: 'were shaded out', crowded: 'got too crowded', 'low nitrogen': 'ran low on nitrogen',
+    hurricane: 'were hit by the hurricane', wildfire: 'were hit by a wildfire', burned: 'were hurt by a burn', 'burned too soon': 'were burned again too soon', 'old age': 'died off',
+  };
+  const PLURAL = { wiregrass: 'Wiregrass plants', pea: 'Partridge peas', yaupon: 'Yaupons', grasshopper: 'Grasshoppers', mouse: 'Mice', coyote: 'Coyotes' };
+
+  let g, running = false, paused = false, slow = false, last = 0, owed = 0, seen = 0, newsUntil = 0, skyUntil = 0;
+  const scale = (el, x) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, x))})`; };
+  const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  // Build the cards and the landscape once, then only update them.
+  const cards = {};
+  for (const id of IDS) {
+    const b = document.createElement('button');
+    b.className = 'card';
+    b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="plus" aria-hidden="true">+</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span>`;
+    b.onclick = () => { if (running && RACE.act(g, id)) { b.classList.remove('fresh'); draw(); } };
+    $('cards').append(b);
+    cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('b'), plus: b.querySelector('.plus'), pics: [] };
+  }
+  const SIZE = { wiregrass: 24, pea: 20, yaupon: 38, grasshopper: 18, mouse: 20, coyote: 32 };
+  IDS.forEach((id, k) => {
+    for (let n = 0; n < 10; n++) {
+      const i = document.createElement('i');
+      i.textContent = SPECIES[id].pic;
+      i.setAttribute('aria-hidden', 'true');
+      const y = 48 + ((n * 37 + k * 23) % 50);
+      i.style.cssText = `left:${3 + ((n * 61.8 + k * 17.3) % 94)}%;top:${y}%;z-index:${Math.round(y)};font-size:${SIZE[id]}px`;
+      $('land').append(i);
+      cards[id].pics.push(i);
+    }
+  });
+
+  function news(message, seconds = 3) { text($('news'), message); text($('announce'), message); newsUntil = g.t + seconds; }
+
+  function readEvents() {
+    for (; seen < g.events.length; seen++) {
+      const e = g.events[seen];
+      if (e.type === 'unlock') { news(`New: ${SPECIES[e.id].name}!`); cards[e.id].b.classList.add('fresh'); }
+      if (e.type === 'crash' && !['hurricane', 'wildfire'].includes(e.cause)) news(`${PLURAL[e.id]} ${WHY[e.cause]}!`, 4);
+      if (e.type === 'wildfire') { news('🔥 Wildfire! Too much fuel.', 5); $('land').classList.add('fire'); skyUntil = g.t + 4; }
+      if (e.type === 'burn') { $('land').classList.add('fire'); skyUntil = g.t + 1.5; }
+      if (e.type === 'hurricane') { news('🌀 Hurricane! Can your woods bounce back?', 6); $('land').classList.add('storm'); skyUntil = g.t + 6; }
+    }
+  }
+
+  function draw() {
+    const before = g.t < STORM, left = before ? STORM - g.t : END - g.t;
+    text($('time'), clock(Math.ceil(left)));
+    text($('phase'), before ? 'until the hurricane 🌀' : 'to bounce back on its own');
+    scale($('timebar'), before ? left / STORM : left / (END - STORM));
+    $('clock').classList.toggle('soon', left <= 30);
+    scale($('soil'), g.soil / 100);
+    text($('soilword'), g.soil < 21 ? 'low' : '');
+    scale($('fuel'), g.fuel / 100);
+    text($('fuelword'), g.fuel >= 75 ? 'danger!' : g.fuel >= 50 ? 'high' : '');
+    scale($('resilience'), RACE.resilience(g));
+    scale($('chargebar'), before ? g.charge : 0);
+    text($('chargeword'), !before ? 'Hands off!' : g.charge >= 1 ? 'Ready: pick one' : 'Next move...');
+    for (const id of IDS) {
+      const c = cards[id], open = !!g.open[id], can = RACE.canDo(g, id);
+      c.b.classList.toggle('locked', !open);
+      c.b.classList.toggle('down', open && g.pop[id] > 0 && g.trend[id] < -0.12);
+      c.b.setAttribute('aria-disabled', String(!can));
+      scale(c.bar, open ? g.pop[id] / 100 : RACE.unlockShare(g, id));
+      text(c.tag, !open ? SPECIES[id].unlock.text : (g.trend[id] < -0.12 && g.pop[id] ? '▼ ' : g.trend[id] > 0.12 ? '▲ ' : '') + SAY[g.tag[id]]);
+      text(c.plus, open ? '+' : '🔒');
+      const show = g.pop[id] ? Math.max(1, Math.round(g.pop[id] / 10)) : 0;
+      c.pics.forEach((i, n) => i.classList.toggle('on', n < show));
+    }
+    text($('burn'), g.fuel >= 60 ? '🔥 Big, hot burn' : RACE.regrowing(g) ? '🔥 Burn (plants still regrowing)' : '🔥 Small burn');
+    $('burn').setAttribute('aria-disabled', String(!RACE.canDo(g, 'burn')));
+    if (g.t > newsUntil) text($('news'), '');
+    if (g.t > skyUntil) $('land').classList.remove('fire', 'storm');
+  }
+
+  function frame(now) {
+    if (!running) return;
+    // A long gap means the tab was asleep, so that time is not counted.
+    const passed = Math.min(1, (now - last) / 1000);
+    last = now;
+    if (!paused) {
+      owed += passed * (slow ? 0.5 : 1);
+      while (owed >= STEP && !g.over) { RACE.step(g); owed -= STEP; }
+      readEvents();
+      draw();
+      if (g.over) { finish(); return; }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function setPaused(on) { paused = on; $('pause').setAttribute('aria-pressed', String(on)); text($('pause'), on ? 'Play' : 'Pause'); }
+
+  function start() {
+    g = RACE.newRace();
+    seen = owed = newsUntil = skyUntil = 0;
+    for (const id of IDS) cards[id].b.classList.remove('fresh');
+    $('land').classList.remove('fire', 'storm');
+    setPaused(false);
+    $('dialog').close();
+    running = true;
+    news('Tap a plant to start', 6);
+    draw();
+    last = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  function dialog(html) {
+    $('dialogbody').innerHTML = html;
+    $('dialogbody').querySelector('button').onclick = start;
+    $('dialog').showModal();
+  }
+
+  function finish() {
+    running = false;
+    const made = RACE.thriving(g);
+    let best = made.length;
+    try { best = Math.max(best, Number(localStorage.getItem(KEY)) || 0); localStorage.setItem(KEY, best); } catch { /* private windows may not save */ }
+    const crash = made.length < 6 && g.crashes.find((c) => c.cause !== 'hurricane');
+    dialog(`<h1>${made.length} of 6 thriving</h1>
+      <p class="result">${IDS.map((id) => `<span class="${made.includes(id) ? '' : 'gone'}" role="img" aria-label="${SPECIES[id].name}: ${made.includes(id) ? 'thriving' : 'not thriving'}">${SPECIES[id].pic}<small>${made.includes(id) ? '✓' : '✗'}</small></span>`).join('')}</p>
+      ${crash ? `<p>${crash.t < STORM ? `With ${clock(STORM - crash.t)} left` : 'After the storm'}, ${PLURAL[crash.id].toLowerCase()} ${WHY[crash.cause]}.</p>` : ''}
+      <p>Your best: <strong>${best} of 6</strong></p>
+      <button class="big">Play again</button>`);
+  }
+
+  $('burn').onclick = () => { if (running && RACE.act(g, 'burn')) { readEvents(); draw(); } };
+  $('pause').onclick = () => setPaused(!paused);
+  $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', String(slow)); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) setPaused(true); });
+  $('dialog').addEventListener('cancel', (e) => e.preventDefault());
+
+  g = RACE.newRace();
+  draw();
+  dialog(`<p class="result" aria-hidden="true">🌾 🦗 🐭 🐺</p><h1>A hurricane is coming.</h1><p>Grow a living woods that can bounce back.</p><button class="big">Start</button>`);
+}
+</script>
+</body>
+</html>
