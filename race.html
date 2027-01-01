@@ -46,8 +46,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .news span { background: #fff; padding: 4px 14px; border-radius: 6px; }
 .news span:empty { display: none; }
 
-.charge { display: grid; grid-template-columns: 9em 1fr; gap: 10px; align-items: center; }
-.charge .meter b { background: #e0a100; }
+/* The hourglass drains while you wait, then flips over and glows when a move is ready. */
+.charge { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.charge strong { width: 8em; }
+.glass { width: 40px; height: 52px; overflow: visible; }
+.glass .frame { fill: #7a5137; }
+.glass .bulb { fill: #fff; stroke: #7a5137; stroke-width: 2; }
+.glass .sand { fill: #e0a100; }
+.glass .top { transform-origin: 0 26px; }
+.glass .bottom { transform-origin: 0 45px; }
+.glass .stream, .glass .wait { opacity: 0; }
+.glass .wait { fill: #f00; }
+.waiting .top, .waiting .bottom { transition: transform .2s linear; }
+.waiting .stream { opacity: 1; }
+.waiting .wait { opacity: .25; }
+.ready .glass { filter: drop-shadow(0 0 3px #4ade80) drop-shadow(0 0 7px #4ade80); animation: flip .45s ease-in-out; }
+@keyframes flip { from { transform: rotate(-180deg); } to { transform: none; } }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .slot { padding: 4px 8px 8px; border: 2px dashed #9aa69e; border-radius: 10px; background: #e9ede9; }
 .slot.filled { border: 2px solid #2f9e63; background: #dcefe2; }
@@ -121,7 +135,7 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
   .clock { flex-basis: 100%; }
   .gauges { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .land i { transition: none; } .helped::after, .hurt::after { animation-name: hold; } }
+@media (prefers-reduced-motion: reduce) { .land i { transition: none; } .helped::after, .hurt::after { animation-name: hold; } .ready .glass { animation: none; } }
 </style>
 </head>
 <body>
@@ -138,7 +152,16 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
     <div><label>Resilience <span aria-hidden="true">?</span></label><span class="meter mystery"><b id="resilience"></b></span></div>
     <div id="fuelbox" class="risk"><label><span>🔥 Fire fuel</span> <span id="fuelword"></span></label><span class="meter fuel"><b id="fuel"></b></span></div>
   </div>
-  <div class="charge" id="charge"><strong id="chargeword">Ready!</strong><span class="meter"><b id="chargebar"></b></span></div>
+  <div class="charge" id="charge">
+    <svg class="glass" viewBox="0 0 40 52" aria-hidden="true">
+      <clipPath id="bulbs"><path d="M8 7H32C32 18 22 22 22 26C22 30 32 34 32 45H8C8 34 18 30 18 26C18 22 8 18 8 7Z"/></clipPath>
+      <path class="bulb" d="M8 7H32C32 18 22 22 22 26C22 30 32 34 32 45H8C8 34 18 30 18 26C18 22 8 18 8 7Z"/>
+      <g class="sand" clip-path="url(#bulbs)"><rect class="top" id="sandtop" x="8" y="7" width="24" height="19"/><rect class="bottom" id="sandbottom" x="8" y="26" width="24" height="19"/><rect class="stream" x="19" y="25" width="2" height="20"/></g>
+      <path class="frame" d="M4 2H36V7H4ZM4 45H36V50H4Z"/>
+      <path class="wait" d="M4 2H36V7H32C32 18 22 22 22 26C22 30 32 34 32 45H36V50H4V45H8C8 34 18 30 18 26C18 22 8 18 8 7H4Z"/>
+    </svg>
+    <strong id="chargeword">Ready!</strong>
+  </div>
   <div class="cards" id="cards"></div>
   <button class="burn" id="burn"><span id="burnword">🔥 Small burn</span><span class="fx" id="burnfx"></span></button>
 </main>
@@ -417,8 +440,13 @@ const RACE = (() => {
     scale($('fuel'), g.fuel / 100);
     text($('fuelword'), g.fuel >= 75 ? 'danger!' : g.fuel >= 50 ? 'high' : '');
     scale($('resilience'), RACE.resilience(g));
-    scale($('chargebar'), before ? g.charge : 0);
-    text($('chargeword'), !before ? 'No moves now' : g.charge >= 1 ? 'Ready: pick one' : 'Next move...');
+    // Ready: the glass has just flipped, so the sand is back on top and holds still.
+    const ready = before && g.charge >= 1, sand = ready ? 1 : before ? 1 - g.charge : 0;
+    $('charge').classList.toggle('waiting', before && !ready);
+    $('charge').classList.toggle('ready', ready);
+    $('sandtop').style.transform = `scaleY(${Math.sqrt(sand)})`;
+    $('sandbottom').style.transform = `scaleY(${1 - Math.sqrt(sand)})`;
+    text($('chargeword'), !before ? 'No moves now' : ready ? 'Ready: pick one' : 'Next move...');
     const alive = RACE.thriving(g), full = RACE.filled(g);
     text($('lifeword'), `${alive.length} of 6`);
     for (const n of Object.keys(NICHES)) {
