@@ -59,26 +59,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot.producer > div { grid-template-columns: repeat(3, 1fr); }
 .slot.consumer { grid-column: span 2; }
 .slot.consumer > div { grid-template-columns: repeat(2, 1fr); }
-.card { position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 2px 8px; align-items: center; text-align: left; min-height: 88px; padding: 6px 10px; background: #fff; border: 2px solid var(--pine); border-radius: 8px; }
-.card .pic { font-size: 34px; grid-row: 1 / 3; }
-.card .name { font-weight: 700; }
-.card .plus { font-weight: 700; color: var(--pine); font-size: 24px; line-height: 1; }
-.card .tag { grid-column: 2 / 4; color: var(--soft); }
-.card .meter { grid-column: 1 / 4; }
-.fx { grid-column: 1 / 4; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; font-weight: 600; }
+.card { position: relative; display: grid; grid-template-columns: 42px 1fr auto; gap: 2px 8px; align-items: center; align-content: start; text-align: left; padding: 8px 10px; background: #fff; border: 2px solid var(--pine); border-radius: 8px; }
+.card .pic { font-size: 34px; line-height: 1.2; grid-area: 2 / 1 / 4 / 2; }
+.card .name { font-weight: 700; grid-area: 2 / 2; }
+.card .tag { grid-area: 3 / 2; color: var(--soft); font-size: 15px; }
+.card .meter { grid-area: 1 / 1 / 2 / 4; }
+.card .fx { grid-area: 2 / 3 / 4 / 4; display: grid; gap: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; font-weight: 600; }
 .fx > span { white-space: nowrap; }
 .up { color: var(--pine); }
 .dn { color: var(--alert); }
 .n { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--pine); color: #fff; font-size: 12px; font-weight: 700; }
-/* After a click, what the card affects flashes twice and fades: solid green helps, dashed orange hurts. */
+/* After a click, what the card affects flashes twice and fades: light green helps, dark orange hurts. */
 .gauges > div { position: relative; }
-.helped::after, .hurt::after { content: ''; position: absolute; inset: -5px; border: 5px solid #2f9e63; border-radius: 10px; opacity: 0; pointer-events: none; z-index: 2; animation: flash 2.4s ease-in-out; }
-.hurt::after { border: 5px dashed #d9480f; }
+.helped::after, .hurt::after { content: ''; position: absolute; inset: -5px; border: 5px solid #45c486; border-radius: 10px; opacity: 0; pointer-events: none; z-index: 2; animation: flash 2.4s ease-in-out; }
+.hurt::after { border-color: #c2410c; }
 @keyframes flash { 0%, 100% { opacity: 0; } 20%, 65% { opacity: 1; } 42% { opacity: .15; } }
 @keyframes hold { 0%, 100% { opacity: 0; } 10%, 75% { opacity: 1; } }
 .card.down .tag { color: var(--alert); font-weight: 700; }
 .card[aria-disabled="true"] { border-color: var(--line); cursor: default; }
-.card[aria-disabled="true"] .plus { color: #7b877f; }
 .card.locked { background: #e7ebe8; border-style: dashed; border-color: #9aa69e; }
 .card.locked .pic { filter: grayscale(1); opacity: .55; }
 .card.locked .meter b { background: #6f7d74; }
@@ -103,14 +102,14 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
 .jobs span.filled { border: 2px solid #2f9e63; background: #dcefe2; color: var(--ink); }
 .result small { font-size: 15px; font-weight: 700; }
 
+@media (max-width: 960px) { .card .fx { grid-area: 4 / 1 / 5 / 4; gap: 1px; } }
 @media (max-width: 640px) {
   .cards { grid-template-columns: 1fr; }
   .slot.producer, .slot.consumer { grid-column: auto; }
   .slot.producer > div { grid-template-columns: repeat(2, 1fr); }
-  .card { grid-template-columns: 34px 1fr auto; padding: 8px; }
+  .card { grid-template-columns: 32px 1fr auto; padding: 8px; }
   .card .pic { font-size: 26px; }
   .card .name { font-size: 15px; }
-  .card .plus { font-size: 16px; }
   .top { flex-wrap: wrap; }
   .speed { flex: 1; grid-template-columns: auto 1fr auto; }
   .clock { flex-basis: 100%; }
@@ -148,10 +147,10 @@ const RACE = (() => {
   const SPECIES = {
     wiregrass: { name: 'Wiregrass', niche: 'producer', pic: '🌾', add: 10, healthy: 25, unlock: null, helps: ['grasshopper', 'mouse'], hurts: ['soil'], fire: 1 },
     pea: { name: 'Partridge pea', niche: 'producer', pic: '🌼', add: 10, healthy: 25, unlock: null, helps: ['soil', 'grasshopper', 'mouse'], hurts: [], fire: 0 },
-    yaupon: { name: 'Yaupon', niche: 'producer', pic: '🌳', add: 10, healthy: 25, unlock: { of: 'soil', need: 42, text: 'Needs soil nitrogen' }, helps: ['mouse'], hurts: ['wiregrass', 'pea', 'soil'], fire: 3 },
-    grasshopper: { name: 'Grasshopper', niche: 'consumer', pic: '🦗', add: 12, healthy: 25, unlock: { of: 'plants', need: 75, text: 'Needs more plants' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
-    mouse: { name: 'Mouse', niche: 'consumer', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs more yaupon' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
-    coyote: { name: 'Coyote', niche: 'predator', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs more mice' }, helps: ['wiregrass', 'pea'], hurts: ['mouse', 'grasshopper'], fire: 0 },
+    yaupon: { name: 'Yaupon', niche: 'producer', pic: '🌳', add: 10, healthy: 25, unlock: { of: 'soil', need: 42, text: 'Needs nitrogen' }, helps: ['mouse'], hurts: ['wiregrass', 'pea', 'soil'], fire: 3 },
+    grasshopper: { name: 'Grasshopper', niche: 'consumer', pic: '🦗', add: 12, healthy: 25, unlock: { of: 'plants', need: 75, text: 'Needs plants' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
+    mouse: { name: 'Mouse', niche: 'consumer', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs yaupon' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
+    coyote: { name: 'Coyote', niche: 'predator', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs mice' }, helps: ['wiregrass', 'pea'], hurts: ['mouse', 'grasshopper'], fire: 0 },
   };
   const NICHES = { producer: 'Producer', consumer: 'Primary consumer', predator: 'Predator' };
   // What the cards show. These must match the rules in step() and fire().
@@ -322,7 +321,7 @@ const RACE = (() => {
     const tag = g.tag[id];
     if (tag === 'eaten') return `eaten by ${SPECIES[g.eater[id]].pic}`;
     if (tag === 'shaded') return `shaded by ${SPECIES.yaupon.pic}`;
-    if (tag === 'hungry') return `hungry: needs ${id === 'coyote' ? SPECIES.mouse.pic : SPECIES.wiregrass.pic + SPECIES.pea.pic}`;
+    if (tag === 'hungry') return `hungry for ${id === 'coyote' ? SPECIES.mouse.pic : SPECIES.wiregrass.pic + SPECIES.pea.pic}`;
     return SAY[tag];
   };
   const WHY = {
@@ -340,8 +339,7 @@ const RACE = (() => {
   const icons = (list) => list.map((t) => (t === 'soil' ? '<b class="n">N</b>' : SPECIES[t].pic)).join(' ');
   const names = (list) => list.map((t) => (t === 'soil' ? 'soil nitrogen' : SPECIES[t].name)).join(', ');
   const stat = (kind, word, list) => (list.length ? `<span class="${kind}">${word} <span aria-hidden="true">${icons(list)}</span><span class="sr">${names(list)}.</span></span>` : '');
-  const stats = (x) => stat('up', '▲ Helps', x.helps) + stat('dn', '▼ Hurts', x.hurts)
-    + (x.fire ? `<span class="dn">Fire risk <span aria-hidden="true">${'🔥'.repeat(x.fire)}</span><span class="sr">${x.fire} of 3.</span></span>` : '');
+  const stats = (x) => stat('up', '▲ Helps', x.helps) + stat('dn', '▼ Hurts', x.hurts);
   const box = (t) => (t === 'soil' ? $('soilbox') : cards[t].b);
   function flash(x) {
     for (const el of [$('soilbox'), $('fuelbox'), ...IDS.map((id) => cards[id].b)]) el.classList.remove('helped', 'hurt');
@@ -365,13 +363,13 @@ const RACE = (() => {
   for (const id of IDS) {
     const b = document.createElement('button');
     b.className = 'card';
-    b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="plus" aria-hidden="true">+</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span><span class="fx">${stats(SPECIES[id])}</span>`;
+    b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span><span class="fx">${stats(SPECIES[id])}</span>`;
     b.onclick = () => { flash(SPECIES[id]); if (running && RACE.act(g, id)) { b.classList.remove('fresh'); draw(); } };
     slots[SPECIES[id].niche].row.append(b);
     const pip = document.createElement('span');
     pip.textContent = SPECIES[id].pic;
     $('life').append(pip);
-    cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('.meter b'), plus: b.querySelector('.plus'), pip, pics: [] };
+    cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('.meter b'), pip, pics: [] };
   }
   const SIZE = { wiregrass: 24, pea: 20, yaupon: 38, grasshopper: 18, mouse: 20, coyote: 32 };
   IDS.forEach((id, k) => {
@@ -428,8 +426,7 @@ const RACE = (() => {
       c.b.classList.toggle('down', open && g.pop[id] > 0 && g.trend[id] < -0.12);
       c.b.setAttribute('aria-disabled', String(!can));
       scale(c.bar, open ? g.pop[id] / 100 : RACE.unlockShare(g, id));
-      text(c.tag, !open ? SPECIES[id].unlock.text : (g.trend[id] < -0.12 && g.pop[id] ? '▼ ' : g.trend[id] > 0.12 ? '▲ ' : '') + say(id));
-      text(c.plus, open ? '+' : '🔒');
+      text(c.tag, !open ? `🔒 ${SPECIES[id].unlock.text}` : (g.trend[id] < -0.12 && g.pop[id] ? '▼ ' : g.trend[id] > 0.12 ? '▲ ' : '') + say(id));
       const show = g.pop[id] ? Math.max(1, Math.round(g.pop[id] / 10)) : 0;
       c.pics.forEach((i, n) => i.classList.toggle('on', n < show));
     }
