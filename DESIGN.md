@@ -296,6 +296,8 @@ NGSS guides the design. **Lesson plans and other front-facing documents use the 
 
 The rules run in `src/engine.js`, with species in `src/flatwoods.js` and event schedules in `src/scenarios.js`. Run `npm test` for the checks and `npm run balance` for the full report.
 
+A first playable screen is in `index.html`, `style.css`, and `src/screen.js`. Run `npm start` to play it, or `npm run build` to pack the whole game into one file, `dist/balancing-act.html`, that opens with a double-click. The tutorial is not built yet.
+
 Average scores from simulated players across all 20 schedules:
 
 | Play style | Score out of 200 |
@@ -311,7 +313,7 @@ Average scores from simulated players across all 20 schedules:
 
 - **Resilience is real:** a higher bar before an event goes with coming through it better (correlation about 0.6). Backups help least in hurricanes.
 - **Still to watch:** careful simulated players still finish with unspent Freedom points.
-- **Not yet tested:** real students, and play in a browser.
+- **Not yet tested:** real students, and school laptops.
 
 ## 16. First version
 
