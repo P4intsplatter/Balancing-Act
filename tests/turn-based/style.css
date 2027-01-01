@@ -1,0 +1,108 @@
+:root {
+  color-scheme: light;
+  --ink: #1d2a22; --soft: #55635a; --line: #cfd8d1; --page: #f3f6f3; --card: #fff;
+  --pine: #1f5c3d; --alert: #9a3412; --alert-bg: #fff3e8; --mystery: #5b3f8c; --blue: #1f5b8f;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+#app { max-width: 1240px; margin: 0 auto; padding: 16px 16px 120px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 26px; line-height: 1.15; }
+h2 { font-size: 18px; margin-bottom: 8px; }
+h3 { font-size: 15px; }
+button, input { font: inherit; }
+button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--pine); border-radius: 6px; background: #fff; color: var(--pine); font-weight: 600; cursor: pointer; }
+button:hover:not(:disabled) { background: #e9f2ec; }
+button:disabled { border-color: var(--line); color: #69756d; cursor: not-allowed; }
+button[aria-pressed="true"], button.main { background: var(--pine); color: #fff; }
+button[aria-pressed="true"]:hover, button.main:hover:not(:disabled) { background: #174a30; }
+:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.soft { color: var(--soft); }
+.small { font-size: 14px; }
+
+/* Start and end pages */
+.start { max-width: 660px; margin: 6vh auto 0; display: grid; gap: 18px; padding: 28px; }
+.start h1 { font-size: 38px; }
+.start ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+input { min-height: 40px; width: 130px; padding: 6px 10px; border: 1px solid #7d8a82; border-radius: 6px; }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 20px; margin-bottom: 12px; }
+.years { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.years li { font-size: 13px; }
+.years div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.years i { height: 8px; background: #d9e1db; }
+.years i.done { background: #7fa58f; }
+.years i.now { background: var(--pine); outline: 2px solid var(--ink); }
+
+/* Bars */
+.bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.bar-head { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+.meter { position: relative; height: 14px; background: #e2e8e3; border-radius: 3px; overflow: hidden; }
+.meter b { position: absolute; inset: 0 auto 0 0; background: var(--pine); }
+.meter.mystery b { background: repeating-linear-gradient(135deg, var(--mystery) 0 8px, #8468b5 8px 16px); }
+.meter.fuel b { background: #b45309; }
+.meter em { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+.bars p { margin-top: 6px; }
+
+/* Main area */
+.cols { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr); gap: 12px; align-items: start; }
+.stack { display: grid; gap: 12px; }
+.niches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.niche h3 { text-transform: capitalize; margin-bottom: 4px; }
+.niche.empty { border-style: dashed; border-color: #7d8a82; }
+.sp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-top: 1px solid #e6ebe7; }
+.sp:first-of-type { border-top: 0; }
+.sp button { min-width: 88px; padding: 4px 8px; font-size: 14px; }
+.sp .meter { height: 9px; margin: 4px 0; }
+.sp.away .name { color: var(--soft); font-weight: 500; }
+.name { font-weight: 600; }
+.state { font-size: 14px; }
+.state.bad { color: var(--alert); font-weight: 600; }
+.state.new { color: var(--blue); font-weight: 600; }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.warn { background: var(--alert-bg); border-color: #e2b48f; }
+.news { border-left: 6px solid var(--pine); }
+.news.event { border-left-color: var(--alert); }
+.news h2 { margin-bottom: 4px; }
+.news ul { margin-top: 8px; }
+.land { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.land button { padding: 6px; line-height: 1.2; font-size: 15px; }
+details { border-top: 1px solid #e6ebe7; padding: 6px 0; }
+details:first-of-type { border-top: 0; }
+summary { cursor: pointer; min-height: 28px; }
+.pyramid { display: grid; gap: 4px; justify-items: center; text-align: center; font-size: 14px; }
+.pyramid div { background: #dcebe1; padding: 5px 8px; width: 100%; }
+.pyramid div:nth-child(1) { width: 58%; background: #f0dfcf; }
+.pyramid div:nth-child(2) { width: 78%; background: #e9ecc9; }
+
+/* Bottom bar */
+.dock { position: fixed; inset: auto 0 0; background: #fff; border-top: 2px solid var(--pine); padding: 10px 16px; }
+.dock > div { max-width: 1208px; margin: 0 auto; display: flex; align-items: center; gap: 10px 20px; }
+.dock .plan { flex: 1; font-size: 15px; }
+.dock .pts { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.dock .main { min-height: 48px; padding: 8px 22px; white-space: nowrap; }
+
+/* Final report */
+.final { display: grid; gap: 14px; }
+.big { font-size: 52px; font-weight: 700; line-height: 1; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e6ebe7; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.pair { display: grid; grid-template-columns: 1fr 1.6fr; gap: 14px; align-items: start; }
+.scroll { overflow-x: auto; }
+svg { display: block; width: 100%; min-width: 620px; height: auto; font: 13px system-ui, sans-serif; }
+
+@media (max-width: 860px) {
+  .cols, .pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .bars, .niches { grid-template-columns: minmax(0, 1fr); }
+  #app { padding-bottom: 170px; }
+  .dock > div { flex-wrap: wrap; }
+  .dock .plan { flex-basis: 100%; order: -1; }
+  .dock .main { margin-left: auto; }
+}
