@@ -137,17 +137,27 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
 }
 @media (prefers-reduced-motion: reduce) { .land i { transition: none; } .helped::after, .hurt::after { animation-name: hold; } .ready .glass { animation: none; } }
 </style>
+<link rel="stylesheet" href="art/field.css">
 </head>
 <body>
 <main id="game">
   <h1 class="sr">Tipping Point: Storm Race</h1>
-  <div class="top">
+  <div class="top"><div class="brand">Tipping Point<small>Pine Flatwoods</small></div>
     <div class="clock" id="clock"><strong id="time">4:00</strong><div class="track"><small id="phase">until the hurricane 🌀</small><span class="meter storm"><b id="timebar"></b></span></div></div>
-    <div class="speed"><span aria-hidden="true">🐢</span><input type="range" id="speed" min="0" max="3" step="0.05" value="1" aria-label="Game speed"><span aria-hidden="true">🚀</span><output id="speedword" for="speed">Speed: normal</output></div>
+    <button id="pause">Pause</button><div class="speed"><span aria-hidden="true">−</span><input type="range" id="speed" min="0" max="3" step="0.05" value="1" aria-label="Game speed"><span aria-hidden="true">+</span><output id="speedword" for="speed">Speed: normal</output></div>
   </div>
-  <div class="land" id="land"><p class="news"><span id="news"></span></p></div>
+  <div class="land" id="land"><p class="news"><span id="news"></span></p>
+    <section id="below" aria-label="Below ground" inert><div id="ground"></div></section>
+  </div>
+  <section id="brief" hidden aria-labelledby="newWater">
+    <div><strong id="newWater">New resource! Watch your soil water.</strong>
+    <br>Grass cover holds water. Heavy grazing drains it. Rain slows with 1:30 left.
+    <br>For Steward, keep at least 60 water until peak drought.</div>
+    <button id="begin">Start timer →</button>
+  </section>
   <div class="gauges">
-    <div><label>Biodiversity <span id="lifeword">0 of 6</span></label><span class="life" id="life" aria-hidden="true"></span></div>
+    <div id="waterbox"><label>Soil water <span id="reserve"></span></label><span class="meter"><b id="water"></b></span></div>
+    <div><label>Above ground <span id="lifeword">0 of 6</span></label><span class="life" id="life" aria-hidden="true"></span></div>
     <div id="soilbox"><label><span><b class="n">N</b> Soil nitrogen</span> <span id="soilword"></span></label><span class="meter"><b id="soil"></b></span></div>
     <div><label>Resilience <span aria-hidden="true">?</span></label><span class="meter mystery"><b id="resilience"></b></span></div>
     <div id="fuelbox" class="risk"><label><span>🔥 Fire fuel</span> <span id="fuelword"></span></label><span class="meter fuel"><b id="fuel"></b></span></div>
@@ -161,7 +171,13 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
       <path class="wait" d="M4 2H36V7H32C32 18 22 22 22 26C22 30 32 34 32 45H36V50H4V45H8C8 34 18 30 18 26C18 22 8 18 8 7H4Z"/>
     </svg>
     <strong id="chargeword">Ready!</strong>
+    <button id="layer" aria-expanded="false" aria-controls="below">Below ground</button>
+    <span id="organic"></span>
+    <button id="scavengers" aria-controls="visit">Scavengers</button>
+    <div id="visit" role="status" aria-atomic="true"></div>
   </div>
+
+  <button id="rotate" hidden></button>
   <div class="cards" id="cards"></div>
   <button class="burn" id="burn"><span id="burnword">🔥 Small burn</span><span class="fx" id="burnfx"></span></button>
 </main>
@@ -171,8 +187,10 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
 <script id="rules">
 // The rules. No randomness: the same choices at the same moments give the same result.
 // TEACHER NOTE: resilience() is the mystery bar. Students should work it out by playing.
-const RACE = (() => {
-  const STEP = 0.25, STORM = 240, END = 285, RECHARGE = 4.5;
+function createRace(mode=false) {
+  const forest=mode===3, coast=mode===2, extra=forest||coast;
+  const prairie=mode===true||mode===1||extra;
+  const STEP = 0.25, STORM = 240, END = forest ? 360 : 285, RECHARGE = 4.5;
   const SPECIES = {
     wiregrass: { name: 'Wiregrass', niche: 'producer', pic: '🌾', add: 10, healthy: 25, unlock: null, helps: ['grasshopper', 'mouse'], hurts: ['soil'], fire: 1 },
     pea: { name: 'Partridge pea', niche: 'producer', pic: '🌼', add: 10, healthy: 25, unlock: null, helps: ['soil', 'grasshopper', 'mouse'], hurts: [], fire: 0 },
@@ -181,6 +199,41 @@ const RACE = (() => {
     mouse: { name: 'Mouse', niche: 'consumer', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs yaupon' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
     coyote: { name: 'Coyote', niche: 'predator', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs mice' }, helps: ['wiregrass', 'pea'], hurts: ['mouse', 'grasshopper'], fire: 0 },
   };
+  // Shared food-web slots retain their original internal keys for compatibility.
+  if (prairie) {
+    Object.assign(SPECIES.wiregrass,{name:'Big bluestem'});
+    Object.assign(SPECIES.pea,{name:'Prairie clover',pic:'🪻'});
+    Object.assign(SPECIES.yaupon,{name:'Sunflower',pic:'🌻'});
+    SPECIES.bison={name:'Bison',pic:'🦬',niche:'consumer',add:8,healthy:16,unlock:{of:'wiregrass',need:55,text:'Needs tall grass'},helps:['pea'],hurts:['wiregrass'],fire:0};
+    SPECIES.ferret={name:'Black-footed ferret',pic:'🐾',niche:'predator',add:6,healthy:10,unlock:{of:'mouse',need:35,text:'Needs burrows'},helps:['wiregrass','pea'],hurts:['mouse'],fire:0};
+    SPECIES.wiregrass.helps.push('bison');
+    SPECIES.mouse.helps.push('ferret');
+    SPECIES.mouse.name='Prairie dog';
+    SPECIES.mouse.healthy=20;
+    SPECIES.mouse.unlock={of:'wiregrass',need:40,text:'Needs bluestem'};
+    SPECIES.coyote.unlock.text='Needs prairie dogs';
+  }
+  if(extra){
+    const labels=forest?['Heliconia','Inga','Kapok','Leafcutter ant','Agouti','Ocelot','Sloth','Harpy eagle']:
+      ['Sea oats','Beach pea','Sea grape','Grasshopper','Beach mouse','Red fox','Marsh rabbit','Barn owl'];
+    Object.values(SPECIES).forEach((x,i)=>{x.name=labels[i];x.fire=0;});
+    SPECIES.mouse.unlock={of:'plants',need:65,text:'Needs plants'};
+    SPECIES.coyote.unlock.text='Needs '+labels[4].toLowerCase();
+    SPECIES.bison.unlock=forest?{of:'yaupon',need:30,text:'Needs canopy'}:{of:'wiregrass',need:45,text:'Needs sea oats'};
+    SPECIES.ferret.unlock=forest?{of:'bison',need:20,text:'Needs sloths'}:{of:'mouse',need:30,text:'Needs mice'};
+    SPECIES.bison.helps=forest?['ferret']:['coyote'];
+    SPECIES.bison.hurts=forest?['yaupon']:['wiregrass'];
+    SPECIES.ferret.hurts=forest?['bison']:['mouse'];
+    SPECIES.ferret.helps=forest?['yaupon']:['wiregrass','pea'];
+    SPECIES.coyote.hurts=forest?['mouse']:['mouse','bison'];
+    SPECIES.grasshopper.helps=['soil'];
+    if(coast)SPECIES.yaupon.hurts=['soil'];
+    if(forest){
+      SPECIES.wiregrass.helps.pop();
+      SPECIES.mouse.helps.pop();
+      SPECIES.yaupon.helps.push('bison');
+    }
+  }
   const NICHES = { producer: 'Producer', consumer: 'Primary consumer', predator: 'Predator' };
   // What the cards show. These must match the rules in step() and fire().
   const BURN = { helps: ['wiregrass', 'pea'], hurts: ['yaupon'] };
@@ -190,7 +243,10 @@ const RACE = (() => {
   function newRace() {
     const zero = () => Object.fromEntries(IDS.map((id) => [id, 0]));
     return {
-      t: 0, soil: 20, fuel: 0, charge: 1, pop: zero(), trend: zero(), peak: zero(), blame: Object.fromEntries(IDS.map((id) => [id, {}])),
+      biota: { millipedes: 12, fungi: 12, rhizobia: 14 },
+      litter: 18, fragments: 8, carrion: 0, vulture: false, visits: 0,
+      recovery: {shredding:0,recycling:0,fixation:0}, fixation: 0, recycling: 0, shredding: 0,
+      barrier:0, rotation:0, water:forest?100:coast?15:75, t: 0, soil: 20, fuel: 0, charge: 1, pop: zero(), trend: zero(), peak: zero(), blame: Object.fromEntries(IDS.map((id) => [id, {}])),
       tag: Object.fromEntries(IDS.map((id) => [id, ''])), open: { wiregrass: true, pea: true }, lastFire: -99, eater: {}, struck: {}, crashes: [], events: [], beforeStorm: null, over: false,
     };
   }
@@ -203,14 +259,35 @@ const RACE = (() => {
   const filled = (g) => Object.keys(NICHES).filter((n) => thriving(g).some((id) => SPECIES[id].niche === n));
 
   function canDo(g, what) {
-    if (g.t >= STORM || g.charge < 1) return false; // after the storm, the woods are on their own
+    if(g.over || g.charge<1) return false;
+    if(g.t>=STORM){
+      if(!forest || g.t<STORM+30) return false;
+      if(what==='rotate')return false;
+      if(what==='bison' && g.pop.yaupon<20)return false;
+      if(what==='ferret' && g.pop.bison<10)return false;
+    }
+    if(forest && g.t>=END-18 && ['yaupon','pea'].includes(what))return false;
+    if(extra && what==='burn') return false;
+    if(extra && what==='rotate') return g.rotation<=0 && (forest?g.pop.yaupon>=28:g.pop.wiregrass>=20);
+    if (what==='rotate') return prairie && g.pop.bison>0 && g.rotation<=0;
+    if (Object.hasOwn(g.biota, what)) return g.biota[what] < 95;
     return what === 'burn' ? g.fuel >= 10 : !!g.open[what] && g.pop[what] < 95;
   }
 
   function act(g, what) {
     if (!canDo(g, what)) return false;
     g.charge = 0;
-    if (what === 'burn') {
+    if(forest && g.t>=STORM && ['yaupon','pea'].includes(what)){
+      g.plantings.push({id:what,due:g.t+18});
+    }
+    else if(extra && what==='rotate'){
+      g.rotation=forest?18:35;
+      if(forest){g.pop.yaupon*=.68;g.litter=Math.min(100,g.litter+4);}
+      else g.barrier=45;
+    }
+    else if(what==='rotate') g.rotation=30;
+    else if (Object.hasOwn(g.biota, what)) g.biota[what] = Math.min(100,g.biota[what]+16);
+    else if (what === 'burn') {
       fire(g, false);
     } else {
       g.pop[what] = Math.min(100, g.pop[what] + SPECIES[what].add);
@@ -220,6 +297,10 @@ const RACE = (() => {
 
   function hit(g, id, share, cause) {
     const drop = g.pop[id] * clamp(share, 0, 0.95);
+    if (cause === 'hurricane' || cause === 'drought' || cause==='surge') {
+      if (SPECIES[id].niche === 'producer') g.litter = Math.min(100,g.litter + drop*.25);
+      else g.carrion += drop*.25;
+    }
     g.pop[id] -= drop;
     if (share > 0.2) g.struck[id] = cause;
     g.blame[id][cause] = (g.blame[id][cause] ?? 0) + drop;
@@ -234,24 +315,69 @@ const RACE = (() => {
     const cause = wild ? 'wildfire' : tooSoon ? 'burned too soon' : 'burned';
     hit(g, 'yaupon', 0.6 + 0.2 * heat, cause);
     for (const id of ['wiregrass', 'pea']) hit(g, id, 0.1 + 0.55 * heat + (tooSoon ? 0.5 : 0), cause);
-    for (const id of ['grasshopper', 'mouse', 'coyote']) hit(g, id, 0.04 + 0.6 * heat, cause);
+    for (const id of IDS.slice(3)) hit(g, id, 0.04 + 0.6 * heat, cause);
+    g.litter *= wild ? .12 : .6;
+    for (const id of Object.keys(g.biota)) g.biota[id] *= wild ? .55 : .94;
     g.fuel = 0;
     g.lastFire = g.t;
-    g.events.push({ t: g.t, type: wild ? 'wildfire' : 'burn' });
+    g.events.push({ t: g.t, type: wild ? 'wildfire' : 'burn', tooSoon });
   }
 
   function storm(g) {
+    g.beforeCount = thriving(g).length;
     g.beforeStorm = { ...g.pop };
+    if(forest){
+      // Harvest exports most woody biomass. The litter layer and soil community remain.
+      g.reserve=g.water;
+      g.plantings=[];
+      g.struck.yaupon=g.struck.pea='logging';
+      g.pop.yaupon*=.16;
+      g.pop.pea*=.36;
+      g.litter=Math.min(100,g.litter+.08*g.beforeStorm.yaupon+.05*g.beforeStorm.pea);
+      g.water=clamp(100-.82*g.pop.yaupon-.13*g.pop.pea,5,100);
+      g.impactCount=thriving(g).length;
+      g.impact={...g.pop};
+      g.events.push({t:g.t,type:'logging'});
+      return;
+    }
+    if(coast){
+      g.reserve=g.water;
+      const stress=1-g.water/100;
+      const cause='surge';
+      IDS.forEach((id,i)=>hit(g,id,[.18,.34,.23,.40,.36,.28,.32,.24][i]+stress*.52,cause));
+      g.soil*=1-stress*.55;
+      if(coast)g.water*=.65;
+      g.impactCount=thriving(g).length;
+      g.events.push({t:g.t,type:cause});
+      return;
+    }
+    if (prairie) {
+      g.reserve=g.water;
+      const severity=clamp(1-g.water/90,.18,1);
+      for(const [id,loss] of Object.entries({wiregrass:.42,pea:.68,yaupon:.78,grasshopper:.73,mouse:.56,coyote:.49,bison:.53,ferret:.65}))
+        hit(g,id,loss*severity,'drought');
+      g.water*=.32;
+      g.impactCount=thriving(g).length;
+      g.events.push({t:g.t,type:'drought'});
+      return;
+    }
     const shelter = 1 - 0.4 * Math.min(1, g.pop.yaupon / 40); // shrubs shelter animals
     const roots = Math.min(1, g.pop.wiregrass / 60); // roots hold the soil
     for (const [id, share] of Object.entries({ wiregrass: 0.35, pea: 0.5, yaupon: 0.35, grasshopper: 0.75 * shelter, mouse: 0.7 * shelter, coyote: 0.6 * shelter })) hit(g, id, share, 'hurricane');
     g.soil *= 1 - 0.6 * (1 - 0.6 * roots);
     g.fuel = Math.min(85, g.fuel + 15);
+    g.impactCount = thriving(g).length;
     g.events.push({ t: g.t, type: 'hurricane' });
   }
 
   function step(g) {
     if (g.over) return;
+    if(forest && g.plantings){
+      while(g.plantings.length && g.plantings[0].due<=g.t){
+        const {id}=g.plantings.shift();
+        g.pop[id]=Math.min(100,g.pop[id]+8);
+      }
+    }
     const p = { ...g.pop }, dt = STEP;
     const change = {}, why = {};
     for (const id of IDS) { change[id] = 0; why[id] = {}; }
@@ -259,18 +385,40 @@ const RACE = (() => {
     const loss = (id, rate, cause) => { change[id] -= p[id] * rate; why[id][cause] = (why[id][cause] ?? 0) + p[id] * rate; };
 
     // Plants: nitrogen, light, and room.
+    const herd=prairie?p.bison*(g.rotation>0?.28:1):0;
+    if(extra){
+      g.rotation=Math.max(0,g.rotation-dt);
+      g.barrier=Math.max(0,g.barrier-dt);
+      if(forest)g.water=clamp(100-.82*p.yaupon-.13*p.pea,5,100);
+      else{
+        const roots=.65*p.wiregrass+.25*p.pea+.1*p.yaupon;
+        const erosion=g.t<150?.32:.68;
+        g.water=clamp(g.water+dt*(.012*roots+(g.barrier>0?.32:0)-erosion-.004*g.water),0,100);
+      }
+    } else if(prairie){
+      g.rotation=Math.max(0,g.rotation-dt);
+      // Rain tapers before peak drought and returns during recovery.
+      const rain=g.t>=STORM ? 2.1 : g.t<150 ? .97 : .30;
+      const cover=clamp((p.wiregrass+.45*p.pea)/90,0,1);
+      const grazing=.0038*p.mouse+.0018*p.grasshopper+.005*herd;
+      g.water=clamp(g.water+dt*(rain-.48*(1-cover)-grazing-.004*g.water-.002*p.yaupon),0,100);
+    }
+    const moisture=forest?clamp((115-g.water)/35,.4,1):coast?.65+.0035*g.water:prairie ? clamp(g.water/40,.22,1) : 1;
     const fed = clamp(g.soil / 35, 0.1, 1);
-    const light = 1 - 0.8 * clamp((p.yaupon - 40) / 50, 0, 1);
+    const light = forest?clamp(g.water/53,.22,1):coast?.65+.0035*g.water:1 - 0.8 * clamp((p.yaupon - 40) / 50, 0, 1);
     const grow = (id, rate, cap, n) => {
       const room = 1 - p[id] / cap;
-      if (room > 0) gain(id, rate * n * room);
+      if (room > 0) gain(id, rate * n * room * moisture);
       else loss(id, Math.min(0.06, -0.05 * room), light < 0.95 && id !== 'yaupon' ? 'shaded' : 'crowded');
     };
     grow('wiregrass', 0.075, 100 * light, fed);
     grow('pea', 0.07, 70 * light, 1);
-    grow('yaupon', 0.042, 100, fed);
+    grow('yaupon', forest?.024:.042, coast?65:100, fed);
     if (fed < 0.6) for (const id of ['wiregrass', 'yaupon']) loss(id, 0.03 * (1 - fed), 'low nitrogen');
 
+    if(prairie && !extra && g.water<24) {
+      for (const id of ['wiregrass','pea','yaupon']) loss(id,(24-g.water)*.001,'dry');
+    }
     // Plant eaters share the same plants. Mice also eat yaupon berries.
     const plants = p.wiregrass + p.pea, berries = 0.5 * p.yaupon;
     const want = 0.55 * p.grasshopper + 1.1 * p.mouse;
@@ -285,14 +433,40 @@ const RACE = (() => {
     eat('grasshopper', plants, want, 0.06, 65);
     eat('mouse', plants + berries, want, 0.05, 100);
 
+    if(forest && g.t>=STORM){
+      // Displacement continues while tall-tree habitat is scarce.
+      const exposure=clamp(1-p.yaupon/35,0,1);
+      loss('bison',.032*exposure,'habitat');
+      loss('ferret',.025*exposure,'habitat');
+    }
+    if(extra){
+      const plant=forest?'yaupon':'wiregrass';
+      eat('bison',p[plant],1.1*p.bison,.018,34);
+      loss(plant,.00028*p.bison,'eaten');
+      const preyId=forest?'bison':'mouse';
+      eat('ferret',p[preyId],1.45*p.ferret,.019,17);
+      loss(preyId,.00048*p.ferret,'eaten');
+      if(coast)loss('bison',.00032*p.coyote,'eaten');
+    } else if(prairie){
+      eat('bison',p.wiregrass,1.25*p.bison,.018,42);
+      loss('wiregrass',.00043*herd,'eaten');
+      // Reduced grass competition benefits clover at moderate stocking.
+      gain('pea',.00011*Math.min(herd,25)*Math.max(0,1-p.pea/65));
+      eat('ferret',p.mouse,1.6*p.ferret,.022,20);
+      loss('mouse',.00062*p.ferret,'eaten');
+    }
     // Coyotes need plenty of mice. Grasshoppers are a small extra. Scarce prey are harder to find.
-    const prey = p.mouse + 0.15 * p.grasshopper;
+    const prey = p.mouse + (extra?(coast?.35*p.bison:0):0.15*p.grasshopper);
     const hunting = 1.3 * p.coyote / (prey + 1);
     loss('mouse', (0.04 * Math.min(hunting, 2.5) + 0.08 * clamp(hunting - 1.3, 0, 2)) * clamp(p.mouse / 25, 0.3, 1), 'eaten');
-    loss('grasshopper', 0.012 * Math.min(hunting, 2.5) * clamp(p.grasshopper / 25, 0.3, 1), 'eaten');
+    if(!extra)loss('grasshopper', 0.012 * Math.min(hunting, 2.5) * clamp(p.grasshopper / 25, 0.3, 1), 'eaten');
     eat('coyote', prey, 1.3 * p.coyote, 0.03, 60);
     const grazer = 1.1 * p.mouse * (plants / (plants + berries || 1)) > 0.55 * p.grasshopper ? 'mouse' : 'grasshopper';
     g.eater = { wiregrass: grazer, pea: grazer, mouse: 'coyote', grasshopper: 'coyote' };
+    if(prairie && !forest && herd*.00043>.016*grazing) g.eater.wiregrass='bison';
+    if(forest){g.eater.yaupon="bison";g.eater.bison="ferret";}
+    if(coast)g.eater.bison="coyote";
+    if(prairie && !forest && p.ferret*.00062>.04*hunting) g.eater.mouse='ferret';
     loss('coyote', 0.002, 'old age');
 
     for (const id of IDS) {
@@ -306,14 +480,54 @@ const RACE = (() => {
       g.tag[id] = !was ? '' : g.trend[id] < -0.12 ? worst : g.trend[id] > 0.12 ? 'growing' : 'steady';
     }
 
-    // Peas add nitrogen. Animal waste returns some. Other plants use it up.
-    g.soil = clamp(g.soil + dt * (0.2 + 0.022 * p.pea + 0.003 * (p.grasshopper + p.mouse + p.coyote) - 0.012 * g.soil - 0.004 * p.wiregrass - 0.004 * p.yaupon), 0, 100);
-    g.fuel = clamp(g.fuel + dt * (0.001 * p.pea + 0.003 * p.wiregrass + 0.009 * p.yaupon), 0, 100);
+    // Relative resource indices. Only uneaten losses contribute to carrion.
+    const animals = p.grasshopper + p.mouse + p.coyote + (prairie?p.bison+p.ferret:0);
+    const leaves = .003*p.wiregrass + .001*p.pea + .009*p.yaupon;
+    for (const id of IDS) {
+      const dead = Math.max(0, p[id]-g.pop[id]-(why[id].eaten || 0)*dt);
+      if (SPECIES[id].niche === 'producer') g.litter += dead*.25;
+      else g.carrion += dead*.6;
+    }
+    if (!g.vulture && g.carrion >= 4) {
+      g.vulture = true;
+      g.visits++;
+      g.events.push({type:'scavenger',t:g.t});
+    }
+    const removed = Math.min(g.carrion,dt*(g.vulture ? 1.2 : .05*g.carrion));
+    g.carrion -= removed;
+    g.fragments += removed*(g.vulture ? .25 : 1);
+    if (g.carrion < .1) g.vulture = false;
+    const life = g.biota;
+    // Small resident populations persist. Added organisms decline without resources.
+    const settle = (id,food) => {
+      const target = 3 + 85*food/(food+20);
+      life[id] += dt*(target-life[id])*(target>life[id] ? .032 : .045);
+    };
+    settle('millipedes',g.litter);
+    settle('fungi',g.fragments+.2*g.litter);
+    settle('rhizobia',p.pea);
+    g.shredding = Math.min(g.litter/dt,life.millipedes*.014*g.litter/(8+g.litter));
+    const direct = Math.min(g.litter/dt-g.shredding,life.fungi*.003*g.litter/(10+g.litter));
+    g.litter = clamp(g.litter+dt*(leaves-g.shredding-direct),0,100);
+    const decay = moisture*Math.min(g.fragments/dt,life.fungi*.019*g.fragments/(6+g.fragments));
+    g.fragments = clamp(g.fragments+dt*(g.shredding+.002*animals-decay),0,100);
+    g.recycling = .48*(decay+direct);
+    g.fixation = .022*p.pea*Math.min(1,life.rhizobia/40);
+    g.soil = clamp(g.soil + dt * (.2 + g.fixation + g.recycling - .012*g.soil - .004*(p.wiregrass+p.yaupon)),0,100);
+    if(!extra)g.fuel = clamp(g.fuel + dt*(1.05*leaves-.12*g.shredding-.012*herd),0,100);
     g.charge = Math.min(1, g.charge + dt / RECHARGE);
+    if (g.t >= STORM) {
+      for (const key of Object.keys(g.recovery)) g.recovery[key] += g[key]*dt;
+    }
     g.t += dt;
 
     if (g.fuel >= 100) fire(g, true);
     if (g.t === STORM) storm(g);
+    if(forest && g.t===STORM+30){
+      g.observed={...g.pop};
+      g.events.push({t:g.t,type:'restore'});
+    }
+    if(forest && g.t>=STORM)g.water=clamp(100-.82*g.pop.yaupon-.13*g.pop.pea,5,100);
     for (const id of IDS) {
       if (!g.open[id] && unlockShare(g, id) >= 1) { g.open[id] = true; g.events.push({ t: g.t, type: 'unlock', id }); }
       g.peak[id] = Math.max(g.peak[id], g.pop[id]);
@@ -333,42 +547,375 @@ const RACE = (() => {
     return IDS.reduce((a, id) => a + Math.min(1, g.pop[id] / (1.8 * SPECIES[id].healthy)), 0) / IDS.length;
   }
 
-  return { STEP, STORM, END, SPECIES, NICHES, BURN, IDS, newRace, step, act, canDo, unlockShare, thriving, filled, regrowing, resilience };
+  // Game targets for mean output over the entire autonomous recovery.
+  const targets = {shredding: prairie ? .40 : .45, recycling: .32, fixation: .50};
+  function report(g) {
+    const processes = Object.entries(targets).map(([key,target])=>{
+      const rate = Number((g.recovery[key]/(END-STORM)).toFixed(2));
+      return {key, target, rate, met:rate>=target};
+    });
+    const burns = g.events.filter(e=>e.type==='burn');
+    const early = burns.filter(e=>e.tooSoon).length;
+    const fires = g.events.filter(e=>e.type==='wildfire').length;
+    const count = thriving(g).length;
+    const steward = count===IDS.length && (forest ? g.water>=35 && g.water<61 : coast ? g.reserve>=70 : prairie ? g.reserve>=60 : burns.length>0) && !early && !fires && processes.every(p=>p.met);
+    const score = filled(g).length<3 ? 0 : count<IDS.length-1 ? 1 : steward ? 3 : 2;
+    return {score,processes,burns:burns.length,early,fires};
+  }
+  return { createRace, report, targets, STEP, STORM, END, SPECIES, NICHES, BURN, IDS, newRace, step, act, canDo, unlockShare, thriving, filled, regrowing, resilience };
+}
+const SUCCESSION=(()=>{
+  const names=['Microbial crust','Lichen','Moss','Fungi','Bunchgrass','Lupine','Vole','Willow','Rhizobia','Millipedes'];
+  function seasons(){
+    const events={8:'Rain',16:'Rain',21:'Rain'};
+    for(const year of [3,6,10,13,18,23]){
+      events[year+Math.floor(Math.random()*2)]=year===3?'Gusts':year===6?'Nest building':['Gusts','Nest building','Dry spell'][Math.floor(Math.random()*3)];
+    }
+    return events;
+  }
+  const start=(secondary,events=seasons())=>({
+    events,finds:{},
+    secondary,t:0,p:secondary?[12,8,15,32,0,0,0,0,0,0]:Array(10).fill(0),
+    mineral:secondary?65:0, humus:secondary?55:0, litter:secondary?15:0,
+    leaves:0, nitrogen:secondary?12:0, fixed:0, shredded:0,
+    first:secondary?0:null,web:null,history:[],note:''
+  });
+  const cap=x=>Math.min(100,Math.max(0,x));
+  const soil=g=>Math.min(g.mineral,g.humus);
+  const plants=g=>g.p[4]+g.p[5];
+  function need(g,i){
+    switch(i){
+      case 2:return g.mineral<10?'10 mineral grains':'';
+      case 3:return g.litter<3&&!g.p[3]?'3 litter':'';
+      case 4:return soil(g)<25?'25 soil':'';
+      case 5:return soil(g)<17?'17 soil':'';
+      case 6:return plants(g)<45?'45 plant cover':'';
+      case 7:return soil(g)<30?'30 soil':'';
+      case 8:return g.humus<22?'22 humus':g.p[5]<10?'10 lupine':'';
+      case 9:return g.leaves<5?'5 decaying leaves':'';
+      default:return '';
+    }
+  }
+  const web=g=>plants(g)>=40&&g.p[6]>=16&&g.p[3]>=10;
+  function advance(g,i){
+    const event=g.events[g.t+1];
+    if(g.t>=25 || (i!==-1 && (!names[i] || g.t>=20 || need(g,i) || g.p[i]>=90)))return false;
+    if(i>=0)g.p[i]=cap(g.p[i]+[21,20,20,18,21,19,15,18,22,18][i]);
+    g.t++;
+    const rain=event==='Rain';
+    let news='';
+    if(event&&!rain){
+      const target=event==='Gusts'?1:event==='Nest building'?2:5;
+      const lost=Math.ceil(g.p[target]*(target===1?.48:.42));
+      g.p[target]=Math.max(0,g.p[target]-lost);
+      news=lost?[,'Wind tore loose lichen','A bird gathered moss for its nest',,,'Drought wilted lupine'][target]+' (−'+lost+').':event+' · No vulnerable '+names[target].toLowerCase()+' here.';
+    }
+    const [bio,lichen,moss,fungi,grass,lupine,vole,willow,rhizobia,millipedes]=g.p;
+    const cover=cap(moss+grass+lupine+willow+bio*.5);
+    const erosion=rain?12*(1-cover/100):0;
+    g.mineral=cap(g.mineral+.28+lichen*.078+bio*.029-erosion);
+    // Only forb and shrub litter colonized by fungi enters the millipede food pool.
+    const fresh=.12*(willow+lupine);
+    const softened=fresh*Math.min(1,fungi/18);
+    g.shredded=Math.min(g.leaves,millipedes*.24);
+    const slow=.08*(g.leaves-g.shredded);
+    g.leaves=cap(g.leaves+softened-Math.min(g.leaves,g.shredded+slow));
+    const decay=Math.min(g.litter,fungi*.13);
+    g.litter=cap(g.litter-decay+.052*(bio+lichen+moss+grass)+vole*.04+fresh-softened+g.shredded+slow);
+    g.humus=cap(g.humus+.69*decay+.009*(bio+lichen)-erosion*.75);
+    g.fixed=.19*Math.min(lupine,rhizobia);
+    g.nitrogen=cap(.85*g.nitrogen+g.fixed+.1*decay-.009*(grass+willow));
+    const support=soil(g),fertility=.48+.52*Math.min(1,g.nitrogen/12);
+    const grow=(n,limit,rate)=>cap(n+n*rate*(1-n/Math.max(2,limit)));
+    g.p=[
+      grow(bio,62-cover*.3,.19),grow(lichen,70-cover*.39,.14),
+      grow(moss,12+.68*g.mineral,.18),grow(fungi,8+g.litter,.22),
+      grow(grass,1.16*support*fertility,.26)-vole*.105,
+      grow(lupine,1.21*support*fertility,.22)-vole*.05,
+      grow(vole,(grass+lupine)*.51,.33),grow(willow,support*fertility,.18),
+      grow(rhizobia,Math.min(lupine,g.humus),.22),grow(millipedes,3+2*g.leaves,.15)
+    ].map(v=>v<1?0:cap(v));
+    if(g.first===null && support>=17)g.first=g.t;
+    if(g.web===null && web(g))g.web=g.t;
+    g.history.push({web:web(g),active:g.fixed>0&&g.shredded>0});
+    if(g.humus>=55&&g.mineral>=40)g.finds.fir??=g.t;
+    if(g.p[9]>=23)g.finds.beetle??=g.t;
+    g.note=news||(rain?'Heavy rain · '+(erosion<1?'Ground cover held the soil.':Math.round(erosion)+' mineral grains washed away.'):
+      decay>0?'Fungi broke down '+decay.toFixed(1)+' litter units.':g.litter>=3?'Dead material is accumulating.':'Weathering and dust add mineral grains.');
+    return true;
+  }
+  function score(g){
+    if(!web(g))return 0;
+    if(soil(g)<45 || g.p[8]<10 || g.p[9]<10)return 1;
+    return g.p[4]>=20&&g.p[5]>=20&&g.p[7]>=10&&g.history.slice(-5).every(x=>x.web&&x.active)?3:2;
+  }
+  return {start,names,need,soil,plants,advance,score,web};
 })();
+const RACE=createRace();
 </script>
 
 <script>
-{
+const initialGame=document.getElementById('game').cloneNode(true);
+const habitats=['Pine Flatwoods','Tallgrass Prairie','Coastal Dunes','Tropical Rainforest','Lava Field'];
+const hazards=['hurricane','peak drought','storm surge','disturbance'];
+const records=[0,0,0,0,0];
+const keys=['balancing-act-race-best','prairie-eight-best','dunes-best','forest-restoration','lava-soil-v2'];
+keys.forEach((key,i)=>{
+  try {
+    const n=Number(localStorage.getItem(key+'-soil-stars'));
+    if(Number.isInteger(n)&&n>=0&&n<=3) records[i]=n;
+  } catch {}
+});
+const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const modal=document.getElementById('dialog');
+modal.addEventListener('cancel',e=>e.preventDefault());
+function atlas(){
+  const body=document.getElementById('dialogbody');
+  body.innerHTML=`<div class="caption">Tipping Point · Field journal</div><h1>Ecosystem Atlas</h1>
+    <div class="maps">
+    ${habitats.map((name,i)=>`
+      <button class="map" ${i&&!records[i-1]?'disabled':''}>
+      <span class="landscape"></span>
+      <small>0${i+1} · ${['Florida · Hurricane','Kansas · Drought','Gulf Coast · Storm surge','Costa Rica · Disturbance','Cascades · Succession'][i]}</small>
+      <strong>${name}</strong><span class="rating">${stars(records[i])}</span>
+      <b>${i&&!records[i-1]?'Earn ★ in '+habitats[i-1]:'Explore →'}</b></button>`).join('')}
+    </div><small>One star requires a thriving producer, primary consumer and predator.</small>
+    <details><summary>Teacher practice · All habitats</summary>
+    ${habitats.map(name=>`<button class="practice">${name}</button>`).join('')}
+    <p>Practice rounds do not save records or unlock habitats.</p></details>`;
+  body.querySelectorAll('.map').forEach((b,i)=>b.onclick=()=>mount(i));
+  body.querySelectorAll('.practice').forEach((b,i)=>b.onclick=()=>mount(i,true));
+  if(!modal.open)modal.showModal();
+}
+function lavaLevel(practice){
+  const r=SUCCESSION, by=id=>document.getElementById(id);
+  const root=initialGame.cloneNode(false);
+  by('game').replaceWith(root);
+  document.body.classList.remove('prairie');
+  document.body.dataset.mode='4';
+  root.className='succession';
+  let g, primary;
+  const facts=['Traps dust · Adds litter','Weathers rock · Adds litter','Holds grains against rain','Makes humus · Softens leaves','Holds soil · Feeds voles','Hosts rhizobia · Sheds leaves','Eats grass and lupine','Shrub · Sheds leaves and holds soil','Fixes nitrogen with lupine','Shreds decaying leaves for fungi'];
+  const picture=i=>i<7?`<i class="sample" style="background-position:${i%4*100/3}% ${i<4?0:100}%"></i>`:
+    `<i class="sample soilLife" style="background-position:${(i-7)*50}% 0"></i>`;
+  const show=html=>{by('dialogbody').innerHTML=html+'<button id="back">Ecosystem Atlas</button>';by('back').onclick=atlas;if(!modal.open)modal.showModal()};
+  const day=n=>n===null?'Not reached':n===0?'At start':'Year '+n;
+  function begin(secondary){
+    g=r.start(secondary,secondary?primary.events:undefined);
+    modal.close();
+    root.innerHTML=`<div class="top"><div class="brand">Tipping Point<small>05 · Lava field</small></div>
+      <strong>${secondary?'Secondary succession':'Primary succession'}${practice?' · Practice':''}</strong>
+      <button class="leave">Atlas</button></div>
+      <section class="years" aria-label="Modeled years">
+        <div><strong id="elapsed"></strong><span id="stage"></span></div>
+        <progress id="clockYears" max="25" value="0" aria-label="Modeled years elapsed"></progress>
+        <div class="ticks">${Array.from({length:6},(_,n)=>`<span>${n*5}</span>`).join('')}</div>
+      </section>
+      <div class="basalt ${secondary?'burned':''}"><div id="finds"></div><aside id="fieldNews" role="status" hidden></aside><div id="colonies"></div></div>
+      <div class="indices">${['Mineral grains','Litter','Humus','Soil development','Decaying leaves','Nitrogen'].map((name,i)=>`<div>${name} <b id="num${i}"></b><span class="meter"><b id="bar${i}"></b></span></div>`).join('')}</div>
+      <div class="journal"><div><strong id="observation" aria-live="polite"></strong><div id="fieldStats"></div></div>
+        <button id="wait"></button></div>
+      <div id="badges"></div><div id="choices">${r.names.map((name,i)=>`<button class="taxon">${picture(i)}<strong>${name}</strong><small>${facts[i]}</small><b></b></button>`).join('')}</div>
+      <div class="rubric">★ Grass + lupine 40+, voles 16+, fungi 10+ · ★★ Add soil 45+, rhizobia and millipedes 10+ each<br>★★★ Keep the web, fixation and shredding active through years 20–25. Finish with grass and lupine 20+ each and willow 10+.</div>`;
+    root.querySelector('.leave').onclick=()=>{
+      show('<h1>Leave the lava field?</h1><p>This unfinished round will be lost if you return to the Atlas.</p><button class="big" id="resume">Keep playing</button>');
+      by('resume').onclick=()=>modal.close();
+    };
+    root.querySelectorAll('.taxon').forEach((el,i)=>el.onclick=()=>move(i));
+    by('wait').onclick=()=>move(-1);
+    drawField();
+    window.scrollTo(0,0);
+    if(!secondary)guide();
+  }
+  function guide(){
+    const wait=by('wait'),tip=document.createElement('dialog');
+    tip.className='fieldTip';
+    tip.innerHTML='<button><strong>Turn-based habitat</strong>Plan ahead. Each choice takes one year. Start with microbial crust or lichen. The arrow points to an optional way to wait and watch growth.<b>Click anywhere to begin</b></button>';
+    document.body.append(tip);
+    wait.scrollIntoView({block:'center'});
+    tip.showModal();
+    const place=()=>{
+      const box=wait.getBoundingClientRect(),card=tip.firstChild;
+      const x=box.left+box.width/2,left=Math.max(10,Math.min(innerWidth-card.offsetWidth-10,x-card.offsetWidth/2));
+      card.style.left=left+'px';
+      card.style.top=Math.max(4,box.top-card.offsetHeight-26)+'px';
+      card.style.setProperty('--arrow',x-left+'px');
+    };
+    place();
+    window.addEventListener('resize',place);
+    tip.onclick=()=>tip.close();
+    tip.onclose=()=>{
+      window.removeEventListener('resize',place);
+      tip.remove();
+      wait.classList.remove('highlight');
+      root.querySelector('.taxon').focus({preventScroll:true});
+    };
+  }
+  const icons={
+    fir:'<image href="art/fir.webp" width="100" height="100"/>',
+    beetle:'<g stroke="#27191a" fill="#233438" stroke-width="4"><path fill="none" d="M40 26L14 7M60 26L86 7M40 35L21 32 12 17 M60 35L79 32 88 17 M40 49L14 45 3 57 M60 49L86 45 97 57 M40 61L20 68 9 93 M60 61L80 68 91 93 M41 21Q34 9 46 3 M59 21Q66 9 54 3"/><ellipse cx="50" cy="22" rx="13" ry="10"/><ellipse cx="50" cy="39" rx="16" ry="12"/><ellipse cx="50" cy="70" rx="20" ry="26"/><path stroke="#819486" stroke-width="2" fill="none" d="M50 45V94 M42 50Q30 67 41 87 M58 50Q70 67 59 87"/></g>'
+  };
+  const discoveries={fir:'Douglas fir · 55 humus + 40 grains',beetle:'Ground beetle · 23 millipedes'};
+  function badges(){
+    return Object.keys(icons).map(k=>'<span class="'+(g.finds[k]?'found':'')+'">'+(g.finds[k]?'★ Year '+g.finds[k]+' · ':'☆ ')+discoveries[k]+'</span>').join('');
+  }
+  function drawField(){
+    const observe=g.t>=20;
+    by('elapsed').textContent='Year '+g.t+' of 25';
+    by('stage').textContent=observe?'Observation · Years 20–25':'Establishment · Years 0–20';
+    by('clockYears').value=g.t;
+    by('wait').classList.toggle('highlight',!g.secondary&&g.t===0);
+    by('badges').innerHTML=badges();
+    by('finds').innerHTML=Object.keys(g.finds).filter(k=>k==='fir'||g.p[9]>=10).map(k=>'<svg class="'+k+'" viewBox="0 0 100 100" role="img" aria-label="'+discoveries[k]+'">'+icons[k]+'</svg>').join('');
+    root.querySelector('.basalt').style.setProperty('--ash',g.secondary?Math.max(.13,.85-g.t*.06):0);
+    const metrics=[g.mineral,g.litter,g.humus,r.soil(g),g.leaves,g.nitrogen];
+    metrics.forEach((v,i)=>{by('num'+i).textContent=Math.floor(v);by('bar'+i).style.transform='scaleX('+v/100+')'});
+    by('observation').textContent=g.note||(g.secondary?'After fire · Soil and fungi survived.':'Introduce or reinforce a group, or wait one year.');
+    by('fieldStats').textContent='Grass + lupine '+Math.floor(r.plants(g))+' · Soil is limited by mineral grains and humus.';
+    by('wait').textContent=observe?'Observe next year →':'Let time pass';
+    const sites=[[[18,72],[49,86],[72,68]],[[9,92],[63,76],[88,90]],[[31,85],[80,81],[54,64]],[[40,96],[95,80]],[[21,97],[71,96],[35,68]],[[58,98],[14,84],[90,72]],[[46,84],[84,96]],[[76,87],[10,73]],[],[]];
+    const alive=new Set();
+    root.querySelectorAll('.taxon').forEach((el,i)=>{
+      const v=g.p[i], need=r.need(g,i);
+      if(i===8)el.querySelector('small').textContent=facts[i]+' · '+g.fixed.toFixed(1)+' N';
+      if(i===9)el.querySelector('small').textContent=facts[i]+' · '+g.shredded.toFixed(1)+' shredded';
+      el.disabled=observe||!!need||v>=90;
+      el.querySelector('b').textContent=need?'Needs '+need:Math.floor(v)+' / 100'+(observe?'':v>=90?' · Full':v>0?' · Reinforce +':' · Introduce +');
+      sites[i].slice(0,Math.ceil(v/32)).forEach(([x,y])=>{
+        const key='patch'+i+'_'+x;
+        alive.add(key);
+        if(!by(key))by('colonies').insertAdjacentHTML('beforeend',`<span id="${key}" class="colony c${i}" style="left:${x}%;top:${y}%;z-index:${y};font-size:min(${[3,3.6,3.5,3,4.4,4.5,3,6][i]}cqw,21cqh);animation-delay:-${x/19}s">${picture(i)}</span>`);
+      });
+    });
+    for(const patch of [...by('colonies').children])if(!alive.has(patch.id))patch.remove();
+  }
+  let noticeTimer;
+  function move(i){
+    if(!r.advance(g,i))return;
+    drawField();
+    const arrivals=Object.keys(g.finds).filter(k=>g.finds[k]===g.t);
+    const notes=[];
+    if(g.events[g.t])notes.push(g.note);
+    if(arrivals.includes('fir'))notes.push('A Douglas fir takes root in a pocket of humus.');
+    if(arrivals.includes('beetle'))notes.push('A ground beetle arrives to hunt millipedes.');
+    if(notes.length){
+      const card=by('fieldNews');
+      card.getAnimations().forEach(animation=>animation.currentTime=0);
+      card.innerHTML='<b>Year '+g.t+' · '+(arrivals.length?'Field discovery':'Field notes')+'</b>'+notes.join(' ');
+      card.hidden=false;
+      clearTimeout(noticeTimer);
+      noticeTimer=setTimeout(()=>card.hidden=true,4200);
+    }
+    if(g.t===20){by('observation').textContent='Introductions are over. Can the food web persist for five years on its own?';by('wait').focus({preventScroll:true})}
+    if(g.t!==25)return;
+    const score=r.score(g);
+    if(!g.secondary){
+      primary=g;
+      if(!practice){
+        records[4]=Math.max(records[4],score);
+        try{localStorage.setItem(keys[4]+'-soil-stars',records[4])}catch{}
+      }
+    }
+    const row=(name,state)=>`<tr><th>${name}</th><td>${day(state.first)}</td><td>${day(state.web)}</td><td>${r.web(state)?'Yes':'No'}</td></tr>`;
+    show(`<div class="caption">Lava field · ${g.secondary?'Comparison':practice?'Practice':'Field report'}</div>
+      <h1>${g.secondary?'What did the soil change?':'From rock to food web'}</h1>
+      <div class="stars">${stars(score)}</div>
+      <div id="reportBadges">${badges()}</div><table class="trajectory"><tr><th>Starting point</th><th>Soil ≥ 17</th><th>First food web</th><th>Web at end</th></tr>
+      ${row('Bare lava',primary)}${g.secondary?row('After fire',g):''}</table>
+      <p>Plant cover ${Math.floor(r.plants(g))} · Voles ${Math.floor(g.p[6])} · Willow ${Math.floor(g.p[7])}<br>Soil ${Math.floor(r.soil(g))} · Fungi ${Math.floor(g.p[3])} · Rhizobia ${Math.floor(g.p[8])} · Millipedes ${Math.floor(g.p[9])}</p>
+      <p>${g.secondary?'Which steps could you skip when soil remained? How might different choices affect this comparison?':'Try the same 25 modeled years after a grass fire. The same weather returns, but soil and some organisms survive.'}</p>
+      <button class="big" id="compare">${g.secondary?'Repeat':'Compare'} secondary succession</button>
+      <button id="again">Restart on bare lava</button><small>Only primary succession outside practice saves stars.</small>`);
+    by('compare').onclick=()=>{
+      show(`<div class="caption">Second site · Grass fire</div>
+        <div class="burnScene" aria-label="Fire sweeping across a meadow">${Array.from({length:52},(_,j)=>`<i style="left:${j*1.96}%;height:${22+Math.sin(j*43)*12}%;animation-delay:-${j*.17}s"></i>`).join('')}</div>
+        <h1>The grass burned. Soil survived.</h1>
+        <p>Compare a burned meadow with your bare lava field. The fire removed aboveground plants, but 55 humus, 65 mineral grains and living fungi remain. Which species can you introduce immediately?</p>
+        <button class="big" id="afterFire">Begin secondary succession</button>`);
+      by('afterFire').onclick=()=>begin(true);
+    };
+    by('again').onclick=()=>begin(false);
+  }
+  show(`<div class="plate"></div><div class="caption">05 · Cascade Range ${practice?'· Practice':''}</div>
+    <h1>Life on lava</h1>
+    <p>The lava has cooled. There’s no soil yet. Can you establish a food web that survives without your help?</p>
+    <p><strong>This habitat is turn-based. Planning and patience pay off.</strong><br>Introduce one group or choose <b>Let time pass</b>. Either choice advances one year. At year 20, step back and watch for five years.</p>
+    <small>These 25 years are a compressed model. Real lava fields can take centuries to develop soil and vegetation.</small>
+    <button class="big" id="first">Start on bare rock →</button>`);
+  by('first').onclick=()=>begin(false);
+}
+
+function mount(mode,practice=false){
+  if(mode===4)return lavaLevel(practice);
+  const prairie=mode>0, forest=mode===3, coast=mode===2, extra=forest||coast;
+  const hazard=hazards[mode], resource=forest?'Floor light':coast?'Dune stability':'Soil water';
+  const target=forest?'35–60':coast?'70+':'60+';
+  document.body.dataset.mode=mode;
+  document.getElementById('game').replaceWith(initialGame.cloneNode(true));
+  document.body.classList.toggle('prairie',prairie);
+  const RACE=createRace(mode);
+  const habitatName=habitats[mode];
+  document.querySelector('.brand small').textContent=habitatName;
+  document.querySelector('main h1').textContent='Tipping Point · '+habitatName;
+
   const $ = (id) => document.getElementById(id);
   const { SPECIES, NICHES, BURN, IDS, STORM, END, STEP } = RACE;
-  const KEY = 'balancing-act-race-best';
-  const SAY = {
+  const KEY=keys[mode];
+  if(extra){
+    $('waterbox').querySelector('label').firstChild.textContent=resource+' ';
+    $('brief').firstElementChild.innerHTML=forest?
+      '<strong>New resource! Watch the forest floor.</strong><br>Kapok shades the understory but shelters sloths. Open small gaps when light falls. Aim for 35–60 light by the end of the round.':
+      '<strong>New resource! Keep the dunes in place.</strong><br>Sea oat roots hold sand. Fences trap windblown sand for 45 seconds. Erosion increases with 1:30 left. Aim for 70 stability before storm surge.';
+  }
+  const SAY = {habitat:'Canopy loss',dry:'water stress',
     crowded: 'crowded', 'low nitrogen': 'needs nitrogen',
     'old age': 'steady', growing: 'growing', steady: 'steady', '': 'none yet',
   };
   const say = (id) => {
     const tag = g.tag[id];
+    if(extra && tag==='eaten')return 'Eaten by '+SPECIES[g.eater[id]].name;
+    if(extra && tag==='hungry')return 'Food scarce';
+    if(extra && tag==='shaded')return forest?'Deep shade':'Erosion';
     if (tag === 'eaten') return `eaten by ${SPECIES[g.eater[id]].pic}`;
     if (tag === 'shaded') return `shaded by ${SPECIES.yaupon.pic}`;
+    if(tag==='hungry' && id==='ferret') return 'Few prairie dogs';
+    if(tag==='hungry' && id==='bison') return 'Low grass cover';
     if (tag === 'hungry') return `hungry for ${id === 'coyote' ? SPECIES.mouse.pic : SPECIES.wiregrass.pic + SPECIES.pea.pic}`;
     return SAY[tag];
   };
-  const WHY = {
+  const WHY = {logging:'declined after logging',habitat:'lost canopy habitat',surge:'were swept away',dry:'ran short of water', drought:'declined in the drought',
     eaten: 'got eaten too fast', hungry: 'ran out of food', shaded: 'were shaded out', crowded: 'got too crowded', 'low nitrogen': 'ran low on nitrogen',
     hurricane: 'were hit by the hurricane', wildfire: 'were hit by a wildfire', burned: 'were hurt by a burn', 'burned too soon': 'were burned again too soon', 'old age': 'died off',
   };
   const PLURAL = { wiregrass: 'Wiregrass plants', pea: 'Partridge peas', yaupon: 'Yaupons', grasshopper: 'Grasshoppers', mouse: 'Mice', coyote: 'Coyotes' };
 
+  if(prairie) Object.assign(PLURAL,{wiregrass:'Bluestem plants',pea:'Prairie clovers',yaupon:'Sunflowers',mouse:'Prairie dogs',bison:'Bison',ferret:'Black-footed ferrets'});
+  if(extra) IDS.forEach(id=>PLURAL[id]=SPECIES[id].name+' populations');
   let g, running = false, speed = 1, last = 0, owed = 0, seen = 0, newsUntil = 0, skyUntil = 0;
   const scale = (el, x) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, x))})`; };
   const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   // The stats line on each card, and the flash that shows what a card affects.
-  const icons = (list) => list.map((t) => (t === 'soil' ? '<b class="n">N</b>' : SPECIES[t].pic)).join(' ');
+  const sourceID = id => prairie && id === 'grasshopper' ? 'plains-grasshopper' : id;
+  const specimen = id => {
+    if(extra){
+      const cell=IDS.indexOf(id);
+      return `<span class="specimen regional" aria-hidden="true" style="background-position:${cell%4*100/3}% ${cell<4?0:100}%"></span>`;
+    }
+    if(id==='bison'||id==='ferret') return `<span aria-hidden="true" class="specimen herd ${id}"></span>`;
+    if (sourceID(id) === 'plains-grasshopper')
+      return '<span class="specimen" data-source="plains-grasshopper" aria-hidden="true"></span>';
+    const k = IDS.indexOf(id);
+    return `<span class="specimen" aria-hidden="true" style="background-position:${k % 3 * 50}% ${k < 3 ? 0 : 100}%"></span>`;
+  };
+  const icons = (list) => list.map((t) => (t === 'soil' ? '<b class="n">N</b>' : specimen(t))).join(' ');
   const names = (list) => list.map((t) => (t === 'soil' ? 'soil nitrogen' : SPECIES[t].name)).join(', ');
   const stat = (kind, word, list) => (list.length ? `<span class="${kind}">${word} <span aria-hidden="true">${icons(list)}</span><span class="sr">${names(list)}.</span></span>` : '');
-  const stats = (x) => stat('up', '▲ Helps', x.helps) + stat('dn', '▼ Hurts', x.hurts);
+  const stats = (x) => stat('up', '▲ Benefits', x.helps) +
+    (x === SPECIES.yaupon && !coast
+      ? stat('dn', '▼ Consumes', ['soil']) + stat('dn', '▼ Shades', ['wiregrass','pea'])
+      : stat('dn', x === BURN ? '▼ Reduces' : '▼ Consumes', x.hurts));
   const box = (t) => (t === 'soil' ? $('soilbox') : cards[t].b);
   function flash(x) {
     for (const el of [$('soilbox'), $('fuelbox'), ...IDS.map((id) => cards[id].b)]) el.classList.remove('helped', 'hurt');
@@ -392,22 +939,47 @@ const RACE = (() => {
   for (const id of IDS) {
     const b = document.createElement('button');
     b.className = 'card';
-    b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span><span class="fx">${stats(SPECIES[id])}</span>`;
+    b.innerHTML = `<span class="pic" aria-hidden="true">${specimen(id)}</span><span class="name">${SPECIES[id].name}</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span><span class="fx">${stats(SPECIES[id])}</span>`;
     b.onclick = () => { flash(SPECIES[id]); if (running && RACE.act(g, id)) { b.classList.remove('fresh'); draw(); } };
     slots[SPECIES[id].niche].row.append(b);
     const pip = document.createElement('span');
-    pip.textContent = SPECIES[id].pic;
+    pip.innerHTML = specimen(id);
     $('life').append(pip);
     cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('.meter b'), pip, pics: [] };
   }
-  const SIZE = { wiregrass: 24, pea: 20, yaupon: 38, grasshopper: 18, mouse: 20, coyote: 32 };
+  const SIZE = { wiregrass: 78, pea: 68, yaupon: 120, grasshopper: prairie ? 51 : 34, mouse: 49, coyote: 97, bison: 135, ferret: 67 };
+  // Prairie staging: start x, ground depth, illustrated size, end x, seconds per leg.
+  // The herd follows the ridge. Small mammals stay close to individual burrows.
+  const routes = {
+    wiregrass:[[86,87,73],[5,97,80],[56,101,64],[34,87,47],[95,76,46]],
+    pea:[[23,100,61],[76,94,48],[8,82,44],[48,80,42]],
+    yaupon:[[96,101,100],[12,97,89],[60,85,59]],
+    grasshopper:[[16,84,43,28],[78,91,44,64],[44,94,36,33],[89,76,32,81]],
+    mouse:[[36,98,48,40,5],[71,89,38,67,6],[18,89,32,15,4]],
+    coyote:[[91,76,83,69,11],[62,58,53,55,9]],
+    bison:[[12,69,106,47,36],[24,45,65,6,29],[73,44,56,87,34]],
+    ferret:[[60,100,61,49,6],[28,89,47,23,5]]
+  };
+  if(extra){
+    routes.bison=forest?[[15,54,63,21,37],[80,48,48,74,45]]:[[22,82,60,11,7],[72,88,43,82,8]];
+    routes.ferret=[[82,39,84,23,14],[13,28,54,60,18]];
+    routes.yaupon=[[88,91,173],[14,81,140],[66,64,95]];
+    routes.pea=[[28,88,125],[77,71,87],[4,92,92]];
+    if(coast)for(const id of ['pea','yaupon'])routes[id].forEach(r=>r[2]*=.58);
+    if(forest)routes.grasshopper=[[22,95,36,31],[50,91,29,59],[73,97,32,82]];
+  }
   IDS.forEach((id, k) => {
-    for (let n = 0; n < 10; n++) {
+    for (let n = 0; n < (prairie ? routes[id].length : 6); n++) {
       const i = document.createElement('i');
-      i.textContent = SPECIES[id].pic;
+      i.innerHTML = specimen(id);
       i.setAttribute('aria-hidden', 'true');
-      const y = 48 + ((n * 37 + k * 23) % 50);
-      i.style.cssText = `left:${3 + ((n * 61.8 + k * 17.3) % 94)}%;top:${y}%;z-index:${Math.round(y)};font-size:${SIZE[id]}px`;
+      const y = [94, 98, 82, 89, 96, 80, 78, 96][k] - (n * 7 % 16);
+      i.style.cssText = `left:${6 + ((n * 33 + [14,65,79,18,27,58,36,69][k]) % 88)}%;top:${y}%;z-index:${Math.round(y)};font-size:${SIZE[id] * y / 90}px`;
+      if(prairie){
+        const [x,depth,size]=routes[id][n];
+        i.style.cssText=`left:${x}%;top:${depth}%;z-index:${depth};font-size:min(${size}px,${size/8.6}cqw,${size/2.1}cqh)`;
+        i.dataset.species=id;
+      }
       $('land').append(i);
       cards[id].pics.push(i);
     }
@@ -419,21 +991,126 @@ const RACE = (() => {
   function readEvents() {
     for (; seen < g.events.length; seen++) {
       const e = g.events[seen];
+      if (e.type === 'scavenger' && !(forest && e.t>=STORM && e.t<STORM+7)) news('Turkey vulture · Feeding on carrion');
       if (e.type === 'unlock') { news(`New: ${SPECIES[e.id].name}!`); cards[e.id].b.classList.add('fresh'); }
-      if (e.type === 'crash' && !['hurricane', 'wildfire'].includes(e.cause)) news(`${PLURAL[e.id]} ${WHY[e.cause]}!`, 4);
+      if (e.type === 'crash' && !(forest && e.t>=STORM && e.t<STORM+7) && !['logging','hurricane', 'wildfire'].includes(e.cause)) news(`${PLURAL[e.id]} ${WHY[e.cause]}!`, 4);
+      if (['burn','wildfire'].includes(e.type)) { ignition=motion; wild=e.type==='wildfire'; }
       if (e.type === 'wildfire') { news('🔥 Wildfire! Too much fuel.', 5); sky('fire', 3); }
-      if (e.type === 'burn') sky('fire', 1.5);
+      if (e.type === 'burn') { news('Prescribed burn · Clearing fuel', 2); sky('fire', 1.5); }
+      if(e.type==='surge'){news('Storm surge · Sand washed away',4);sky('storm',4);}
+      if(e.type==='logging'){
+        showSoil(false);
+        $('speed').value='1';setSpeed();
+        news('Deforestation · Logging removed the largest trees',7);
+        $('land').scrollIntoView({block:'center'});
+      }
+      if(e.type==='restore')news('Restoration begins · Your actions are available again',5);
+      if (e.type === 'drought') {news('Peak drought · Rains returning',3);flash(null);}
       if (e.type === 'hurricane') { news('🌀 Hurricane!', 2.5); sky('storm', 4); flash(null); }
     }
   }
 
+  const community = {
+    millipedes: ['Millipedes','Detritivores','Fungi · smaller fragments','Dead leaves',
+      Array.from({length:14},(_,i)=>`<g transform="translate(${7+3.8*i} ${30+10*Math.sin(i*.42)})"><path d="M0 0l-3 10m3-10l2 9" stroke="#492f1e"/><circle r="5" fill="#743f25" stroke="#d29c58"/></g>`).join('')],
+    fungi: ['Fungi','Decomposers','Soil nitrogen','Litter & fragments',
+      '<path fill="#dac69e" stroke="#976849" d="M24 22L18 55H32L30 22M44 38L43 55H52L49 38"/><path fill="#a44e24" stroke="#653718" d="M4 24Q24 -12 49 24Q23 30 4 24M32 39Q45 14 61 39Q48 43 32 39"/>'],
+    rhizobia: ['Rhizobia','Nitrogen fixers',extra?SPECIES.pea.name+' · fixed N':prairie?'Clover · fixed nitrogen':'Pea · fixed nitrogen',extra?SPECIES.pea.name+' sugars':prairie?'Clover sugars':'Pea sugars',
+      [0,1,2,3,4].map(i=>`<rect x="21" y="6" width="11" height="22" rx="6" transform="rotate(${72*i} 32 32)" stroke="#245548" fill="#7fa78b"/>`).join('')]
+  };
+  function showSoil(open) {
+    $('below').inert=!open;
+    $('layer').setAttribute('aria-expanded',String(open));
+  }
+  $('layer').onclick=()=>showSoil($('below').inert);
+  $('game').addEventListener('keydown',e=>{
+    if(e.key==='Escape' && running && !$('below').inert) {
+      showSoil(false);
+      $('layer').focus();
+    }
+  });
+  let visitTimer;
+  function visitorStatus() {
+    text($('visit'), 'Turkey vulture · Automatic visitor · '+(g.vulture?'Feeding':'Absent')+
+      '\nConsumes carrion → Waste feeds fungi');
+  }
+  $('scavengers').onclick=()=>{
+    clearTimeout(visitTimer);
+    visitorStatus();
+    $('visit').classList.add('show');
+    visitTimer=setTimeout(()=>$('visit').classList.remove('show'),2000);
+  };
+  for(const [id,[name,role,benefit,food,art]] of Object.entries(community)){
+    const tile=document.createElement('button');
+    tile.id=id;
+    tile.innerHTML=`<svg aria-hidden="true" viewBox="0 0 64 64">${art}</svg>
+      <strong>${name}</strong><small>${role}</small>
+      <span class="meter"><b></b></span><output></output>
+      <span><b class="up">Benefits</b> &nbsp;${benefit}</span>
+      <span><b class="dn">Consumes</b> &nbsp;${food} <i class="availability"></i></span><em></em>`;
+    tile.onclick=()=>{if(running && !paused && RACE.act(g,id)) draw();};
+    $('ground').append(tile);
+  }
+  function drawSoil(){
+    text($('organic'),'Organic matter '+Math.round(g.litter+g.fragments));
+    if ($('visit').classList.contains('show')) visitorStatus();
+    const flows={millipedes:g.shredding, fungi:g.recycling, rhizobia:g.fixation};
+    const foods={millipedes:g.litter, fungi:g.fragments+.2*g.litter, rhizobia:g.pop.pea};
+    for(const [id,value] of Object.entries(g.biota)){
+      const tile=$(id), resource=foods[id];
+      text(tile.querySelector("i"),resource<1?"· scarce":resource<12?"· low":"· available");
+      const difference=3+85*resource/(resource+20)-value;
+      const status=difference>2?'↑ Growing':difference< -2?'↓ Declining':value<12?'Low':'Stable';
+      scale(tile.querySelector('.meter b'),value/100);
+      text(tile.querySelector('output'),Math.round(value)+' / 100 · '+status);
+      text(tile.querySelector('em'),['Fragments','Recycled N','Fixed N'][Object.keys(community).indexOf(id)]+'  '+flows[id].toFixed(2)+'/s · Target '+Object.values(RACE.targets)[Object.keys(community).indexOf(id)].toFixed(2));
+      tile.setAttribute('aria-disabled',String(!RACE.canDo(g,id)));
+    }
+  }
   function draw() {
-    const before = g.t < STORM, left = before ? STORM - g.t : END - g.t;
-    $('game').classList.toggle('watching', !before);
-    for (const el of [$('cards'), $('burn')]) el.inert = !before;
+    drawSoil();
+    const before=g.t<STORM, restoring=forest && g.t>=STORM+30;
+    const observe=forest&&!before&&!restoring;
+    const active=before||restoring;
+    const left=before?STORM-g.t:observe?STORM+30-g.t:END-g.t;
+    $('land').classList.toggle('cleared',forest&&!before);
+    if(mode===1){
+      const season= Math.max(0,Math.min(1,(g.t-150)/90,(END-g.t+18)/60));
+      const dry=Math.min(1,season*.78+Math.max(0,70-g.water)/120);
+      $('land').style.setProperty('--dry',dry);
+      $('land').style.setProperty('--brown',dry*.92);
+    }
+    $('game').classList.toggle('watching', !active && !forest);
+    for (const el of [$('cards'), $('burn'), $('ground')]) el.inert = !active;
     text($('time'), clock(Math.ceil(left)));
-    text($('phase'), before ? 'until the hurricane 🌀' : 'to bounce back on its own');
-    scale($('timebar'), before ? left / STORM : left / (END - STORM));
+    text($('phase'), forest?(before?'to disturbance':observe?'to observe changes':'for restoration'):before ? (prairie?'until '+hazard:'until the hurricane 🌀') : 'to bounce back on its own');
+    if(prairie){
+      text($('reserve'),Math.floor(g.water)+'/100');
+      $('waterbox').classList.toggle('waterLow',forest?g.water<35||g.water>60:coast?g.water<70:g.water<60);
+      $('rotate').hidden=false;
+      $('rotate').disabled=!running || paused || !RACE.canDo(g,'rotate');
+      text($('rotate'),g.rotation>0?'Pasture resting · '+Math.ceil(g.rotation)+'s left':
+        !g.pop.bison?'Rotate grazing · Needs bison':'Rotate grazing · Rest grass for 30s and slow water loss');
+      if(extra){
+        const action=forest?'Open a canopy gap':'Install sand fencing';
+        const need=forest?'Needs kapok':'Needs sea oats';
+        text($('rotate'),g.rotation>0?action+' · Ready in '+Math.ceil(g.rotation)+'s':action);
+        if(g.rotation<=0)text($('rotate'),action+' · '+((forest?g.pop.yaupon<28:g.pop.wiregrass<20)?need:resource+' target '+target));
+      }
+      if(forest&&!before){
+        $('land').style.setProperty('--kapok',Math.max(.23,Math.min(1,g.pop.yaupon/52)));
+        $('land').style.setProperty('--inga',Math.max(.32,Math.min(1,g.pop.pea/55)));
+        const soon=g.plantings.length?' · Next growth in '+Math.ceil(g.plantings[0].due-g.t)+'s':'';
+        text($('rotate'),restoring && left<=18?'Tree planting closed · Observe new growth':observe?'Logging removed 84% of kapok and 64% of inga. Watch sloths and eagles.':'Restore tree cover · Tree plantings take 18s'+soon);
+      }
+      if(before && g.t>=150 && !g.warned){
+        g.warned=true;
+        news(forest?'Check floor light · Target 35–60':coast?'Wind is rising · Check dune stability':'Rain is slowing · Check soil water',4);
+      }
+      scale($('water'),g.water/100);
+      $('land').style.setProperty('--heat',forest?(100-g.water)/160:coast?0:Math.max(0,(90-g.water)/120));
+    }
+    scale($('timebar'), before ? left / STORM : left / (forest?(observe?30:90):END - STORM));
     $('clock').classList.toggle('soon', left <= 30);
     scale($('soil'), g.soil / 100);
     text($('soilword'), g.soil < 21 ? 'low' : '');
@@ -441,14 +1118,14 @@ const RACE = (() => {
     text($('fuelword'), g.fuel >= 75 ? 'danger!' : g.fuel >= 50 ? 'high' : '');
     scale($('resilience'), RACE.resilience(g));
     // Ready: the glass has just flipped, so the sand is back on top and holds still.
-    const ready = before && g.charge >= 1, sand = ready ? 1 : before ? 1 - g.charge : 0;
+    const ready = active && g.charge >= 1, sand = ready ? 1 : active ? 1 - g.charge : 0;
     $('charge').classList.toggle('waiting', before && !ready);
     $('charge').classList.toggle('ready', ready);
     $('sandtop').style.transform = `scaleY(${Math.sqrt(sand)})`;
     $('sandbottom').style.transform = `scaleY(${1 - Math.sqrt(sand)})`;
-    text($('chargeword'), !before ? 'No moves now' : ready ? 'Ready: pick one' : 'Next move...');
+    text($('chargeword'), !active ? 'No moves now' : ready ? 'Ready: pick one' : 'Next move...');
     const alive = RACE.thriving(g), full = RACE.filled(g);
-    text($('lifeword'), `${alive.length} of 6`);
+    text($('lifeword'), `${alive.length} of ${IDS.length}`);
     for (const n of Object.keys(NICHES)) {
       slots[n].el.classList.toggle('filled', full.includes(n));
       text(slots[n].word, full.includes(n) ? 'filled ✓' : 'empty');
@@ -460,23 +1137,199 @@ const RACE = (() => {
       c.b.classList.toggle('down', open && g.pop[id] > 0 && g.trend[id] < -0.12);
       c.b.setAttribute('aria-disabled', String(!can));
       scale(c.bar, open ? g.pop[id] / 100 : RACE.unlockShare(g, id));
-      text(c.tag, !open ? SPECIES[id].unlock.text : (g.trend[id] < -0.12 && g.pop[id] ? '▼ ' : g.trend[id] > 0.12 ? '▲ ' : '') + say(id));
-      const show = g.pop[id] ? Math.max(1, Math.round(g.pop[id] / 10)) : 0;
-      c.pics.forEach((i, n) => i.classList.toggle('on', n < show));
+      text(c.tag, restoring && id==='bison' && g.pop.yaupon<20?'Needs kapok':restoring && id==='ferret' && g.pop.bison<10?'Needs sloths':!open ? SPECIES[id].unlock.text : (g.trend[id] < -0.12 && g.pop[id] ? '▼ ' : g.trend[id] > 0.12 ? '▲ ' : '') + say(id));
+      const show = g.pop[id] ? Math.max(1, Math.ceil(g.pop[id] / [17,17,25,20,25,35,22,13][IDS.indexOf(id)])) : 0;
+      c.pics.forEach((i,n)=>{
+        if (n<show && !i.classList.contains('on')) i.entered=motion;
+        i.classList.toggle('on',n<show);
+      });
     }
-    text($('burnword'), g.fuel >= 60 ? '🔥 Big, hot burn' : RACE.regrowing(g) ? '🔥 Burn (plants still regrowing)' : '🔥 Small burn');
+    text($('burnword'), RACE.regrowing(g) ? '🔥 Regrowing · '+Math.ceil(40-(g.t-g.lastFire))+'s' : g.fuel >= 60 ? '🔥 Big, hot burn' : '🔥 Small burn');
     $('burn').setAttribute('aria-disabled', String(!RACE.canDo(g, 'burn')));
     if (performance.now() > newsUntil) {
       // Niche news waits for its turn, so it never covers a fire, storm, or crash.
       const n = Object.keys(NICHES).find((k) => slots[k].told !== full.includes(k));
       if (n) { slots[n].told = full.includes(n); news(`${NICHES[n]} niche ${slots[n].told ? 'filled!' : 'is empty!'}`, 2.5); }
-      else text($('news'), before ? '' : `👀 Just watch. Biodiversity: ${alive.length} of 6`);
+      else text($('news'), active ? '' : `👀 Just watch. Biodiversity: ${alive.length} of ${IDS.length}`);
     }
     if (performance.now() > skyUntil) $('land').classList.remove('fire', 'storm');
   }
 
+  // Visual time is independent of ecological steps. Fast-forward keeps movement readable.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const air = document.createElement('canvas');
+  air.setAttribute('aria-hidden','true');
+  air.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:115';
+  $('land').append(air);
+  const ctx = air.getContext('2d');
+  const resize=new ResizeObserver(() => {
+    air.width = air.clientWidth;
+    air.height = air.clientHeight;
+  });resize.observe(air);
+  let motion = 0, paused = false, pausedAt = 0, ignition = -100, wild = false;
+  const unit = v => Math.max(0, Math.min(1,v));
+  const frac = v => v - Math.floor(v);
+  const particles = Array.from({length:320}, (_,i)=>({
+    x:frac(i*.61803), y:frac(Math.sin(i*71)*4567), z:frac(Math.sin(i*43)*3987)
+  }));
+
+  function habitat(dt) {
+    motion += dt;
+    const t = motion, w = air.width, h = air.height;
+    const wind = mode===1 || forest ? 0 : unit((g.t-STORM+36)/36)*unit((STORM+23-g.t)/18);
+    const rain = unit((wind-.48)*2);
+    ctx.clearRect(0,0,w,h);
+    if(forest && g.t<STORM && g.rotation>0){
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,g.rotation/6);
+      const beam=ctx.createLinearGradient(w*.55,0,w*.38,h);
+      beam.addColorStop(0,'#fffac391');
+      beam.addColorStop(1,'#fff4b430');
+      ctx.fillStyle=beam;
+      for(const offset of [0,.053,.076]){
+        const x=w*(.58+offset), size=offset?.012:.045;
+        ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+w*size,0);
+        ctx.lineTo(x-w*.18+w*size*1.4,h);ctx.lineTo(x-w*.18,h);ctx.fill();
+      }
+      ctx.restore();
+    }
+    if(coast && g.barrier>0){
+      ctx.save();
+      ctx.translate(.29*w,.65*h);
+      ctx.transform(1,-.07,0,1,0,0);
+      const length=w*.31, height=Math.min(h*.15,42);
+      ctx.fillStyle='#564330';
+      for(const y of [.22,.76])ctx.fillRect(0,-height*y,length,1.5);
+      for(let i=0;i<=30;i++){
+        const x=length*i/30, size=height*(.94+.07*Math.cos(i*8));
+        ctx.fillStyle=i%5?'#946437':'#573e26';
+        ctx.fillRect(x,-size,length/57,size);
+        ctx.fillStyle='#deb788';ctx.fillRect(x,-size,1.5,size);
+      }
+      ctx.restore();
+    }
+    const shade = ctx.createLinearGradient(0,0,0,h);
+    shade.addColorStop(0, 'rgba(12,32,53,'+wind*.82+')');
+    shade.addColorStop(1, 'rgba(39,66,83,'+wind*.35+')');
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,w,h);
+    IDS.forEach((id,k)=>cards[id].pics.forEach((el,n)=>{
+      if(!el.classList.contains('on')) return;
+      const sprite=el.firstElementChild;
+      if(reduced.matches) { sprite.style.transform=''; sprite.classList.remove('airborne'); return; }
+      const phase=n*2.37+k;
+      if(k<3) {
+        const gust=Math.sin(t*2.3+phase)+.45*Math.sin(t*4+phase);
+        sprite.style.transform='rotate('+((gust*(2+wind*4)+wind*12)*(k===2?.48:1))+'deg)';
+        return;
+      }
+      const route=prairie && routes[id][n];
+      const age=t-el.entered;
+      if (prairie && (k>=4 || forest&&k===3)) {
+        const [from,,,to,duration]=route;
+        const leg=age/duration;
+        const back=Math.floor(leg)%2;
+        const u=unit((frac(leg)-.08)/(id==='mouse'?.24:id==='ferret'?.43:.80));
+        // Gentle acceleration, long even stride, then a grazing pause.
+        const d=u<.1 ? 5*u*u : u>.9 ? .9-5*(1-u)**2 : u-.05;
+        const travel=d/.9;
+        const x=(to-from)*w*.01*(back?1-travel:travel);
+        const facing=Math.sign(from-to)*(back?-1:1);
+        const stride=id==='bison'?24:id==='coyote'?15:6;
+        const bob=extra&&id==="ferret"?Math.sin(travel*6.28)*h*.07:-Math.abs(Math.sin(travel*Math.PI*stride))*(id==='bison'?1:1.6);
+        sprite.style.transform=`translate(${x}px,${bob}px) scaleX(${facing})`;
+        return;
+      }
+      // Flatwoods retains the original hopping and foraging paths.
+      const direction=parseFloat(el.style.left)>50?-1:1;
+      if (sprite.dataset.source === 'plains-grasshopper') {
+        // Alternate between two perches with a steep ascent, cruise and settling glide.
+        const trip = age / (4.6 + n*.31);
+        const returning = Math.floor(trip)%2;
+        const u = unit((frac(trip)-.18)/.44);
+        const flying = u>0 && u<1;
+        const progress = u*u*(3-2*u);
+        const span = Math.abs(route[3]-route[0])*w*.01;
+        const x = direction*span*(returning ? 1-progress : progress);
+        const lift = (1-Math.pow(2*u-1,4))*Math.min(h*.42,92+8*n);
+        const y = -lift*(1+.045*Math.sin(13*u+n));
+        const facing = direction*(returning ? -1 : 1);
+        sprite.classList.toggle('airborne',flying);
+        sprite.style.transform = `translate(${x}px,${y}px) scaleX(${facing}) rotate(${flying ? 27*u-6 : 0}deg)`;
+        return;
+      }
+      const cycle=t/([2.4,3.5,6,10,4][k-3]+n*.27)+phase;
+      const sign=Math.floor(cycle)%2===0?direction:-direction;
+      const u=unit(frac(cycle)/[.19,.28,.85,.65,.38][k-3]);
+      const progress=k===3?u:u*u*(3-2*u);
+      const x=(sign===direction?progress:1-progress)*direction*Math.min(w*.18,[57,92,170,96,125][k-3]);
+      const y=k===3?-4*u*(1-u)*Math.min(54,h*.24): -Math.abs(Math.sin(progress*Math.PI*(k===4?5:9)))*2;
+      sprite.style.transform='translate('+x+'px,'+y+'px) scaleX('+(-sign)+')';
+    }));
+    if(reduced.matches) return;
+    // Floating pollen, wind-driven rain and ripples.
+    ctx.beginPath();
+    for(const p of particles) {
+      if(p.z<rain) {
+        const fall=t*(1.5+p.x);
+        const x=w*frac(p.x+fall*h/w*.65), y=h*frac(p.y+fall);
+        ctx.moveTo(x,y); ctx.lineTo(x+8+p.z*11,y+13+p.z*17);
+      } else if(p.z<.13 && wind<.4) {
+        ctx.fillStyle='rgba(255,246,184,'+(.4+.35*Math.sin(t*2+p.x*80))+')';
+        ctx.fillRect(w*frac(p.x+t*.025),p.y*h+9*Math.sin(t+p.x*45),2,2);
+      }
+    }
+    ctx.strokeStyle='rgba(218,239,252,.47)'; ctx.stroke();
+    for(let j=0;!prairie && j<4;j++) {
+      const r=frac(t*.8+j*.27);
+      ctx.beginPath();
+      ctx.ellipse(w*(.724+.013*Math.sin(j*5)),h*(.82+j*.014),r*14,r*2,0,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,255,235,'+(.65*(1-r))+')';ctx.stroke();
+    }
+    const age=t-ignition, duration=wild?4:2.6;
+    if(age>duration+4) return;
+    const strength=unit(age*4)*unit(duration-age);
+    for(const p of particles.slice(0,42)){
+      const lift=frac(age*.44+p.y);
+      const x=w*(wild?p.x:.16+p.x*.38)+lift*65, y=h*(.94-lift*.75);
+      const radius=16+lift*55;
+      const smoke=ctx.createRadialGradient(x,y,0,x,y,radius);
+      smoke.addColorStop(0,'rgba(63,55,48,'+unit(age*2)*unit((duration+4-age)/4)*(1-lift)*(wild?.38:.19)+')');
+      smoke.addColorStop(1,'rgba(94,85,73,0)');
+      ctx.fillStyle=smoke;ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+    }
+    if(!strength) return;
+    for(const p of particles.slice(0,wild?230:87)){
+      const x=w*(wild?p.x:.16+p.x*.38), y=h*(.84+.16*p.y);
+      const height=h*(wild?.52:.19)*strength*(.35+.65*p.z)*(.83+.17*Math.sin(15*t+p.x*66));
+      const lean=height*(.2+.15*Math.sin(t*7+p.y*10));
+      const fire=ctx.createLinearGradient(x,y,x,y-height);
+      fire.addColorStop(0,'#ff871000'); fire.addColorStop(.23,'#ffe588cc'); fire.addColorStop(.4,'#ffa321dc');fire.addColorStop(1,'#e94c1122');
+      ctx.fillStyle=fire;ctx.beginPath();ctx.moveTo(x-13,y);
+      ctx.quadraticCurveTo(x-7,y-height*.4,x+lean,y-height);
+      ctx.quadraticCurveTo(x+5,y-height*.35,x+13,y);ctx.fill();
+    }
+  }
+  $('pause').onclick=()=>{
+    if(!running) return;
+    paused=!paused;
+    if(prairie) $('rotate').disabled=paused || !RACE.canDo(g,'rotate');
+    $('pause').textContent=paused?'Resume':'Pause';
+    $('land').classList.toggle('paused',paused);
+    if(paused) {
+      pausedAt=performance.now();
+      $('ground').inert=$('cards').inert=$('burn').inert=true;
+    } else {
+      last=performance.now();
+      newsUntil+=last-pausedAt;
+      skyUntil+=last-pausedAt;
+      draw();
+    }
+  };
+
   function frame(now) {
     if (!running) return;
+    if (paused) {requestAnimationFrame(frame); return;}
     // A long gap means the tab was asleep, so that time is not counted.
     const passed = Math.min(1, (now - last) / 1000);
     last = now;
@@ -484,6 +1337,7 @@ const RACE = (() => {
     while (owed >= STEP && !g.over) { RACE.step(g); owed -= STEP; }
     readEvents();
     draw();
+    habitat(Math.min(.08,passed));
     if (g.over) { finish(); return; }
     requestAnimationFrame(frame);
   }
@@ -499,6 +1353,8 @@ const RACE = (() => {
   }
 
   function start() {
+    showSoil(false);
+    $('visit').classList.remove('show');
     g = RACE.newRace();
     seen = owed = newsUntil = skyUntil = 0;
     for (const id of IDS) cards[id].b.classList.remove('fresh');
@@ -506,6 +1362,32 @@ const RACE = (() => {
     flash(null);
     for (const slot of Object.values(slots)) slot.told = false;
     $('dialog').close();
+    ignition=-100; motion=0; habitat(0);
+    if(prairie){
+      draw();
+      $('brief').hidden=false;
+      $('game').classList.add('intro');
+      for(const el of $('game').children) el.inert=el!==$('brief') && !el.classList.contains('gauges');
+      $('begin').focus({preventScroll:true});
+      $('brief').scrollIntoView({block:'center'});
+      return;
+    }
+    beginRound();
+  }
+  $('begin').onclick=()=>{
+    $('brief').hidden=true;
+    $('game').classList.remove('intro');
+    for(const el of $('game').children) el.inert=false;
+    beginRound();
+    $('layer').focus({preventScroll:true});
+  };
+  $('rotate').onclick=()=>{
+    if(running&&!paused&&RACE.act(g,'rotate')){
+      news(forest?'A gap opens · More light reaches the floor':coast?'Sand fence installed · 45 seconds':'Bison moved · Grass recovering');
+      draw();
+    }
+  };
+  function beginRound(){
     running = true;
     news('Tap a plant to start', 6);
     draw();
@@ -514,22 +1396,61 @@ const RACE = (() => {
   }
 
   function dialog(html) {
-    $('dialogbody').innerHTML = html;
-    $('dialogbody').querySelector('button').onclick = start;
-    $('dialog').showModal();
+    $('dialogbody').innerHTML = html+'<button id="back">Ecosystem Atlas</button>';
+    $('back').onclick=()=>{resize.disconnect();clearTimeout(visitTimer);atlas();};
+    const playButton=$('dialogbody').querySelector('button');
+    if(prairie) playButton.textContent=html.includes('Play again')?'Play again':'Review '+resource.toLowerCase()+' →';
+    playButton.onclick=start;
+    if(!modal.open)modal.showModal();
   }
 
+  const awards = ['Survivor', 'Ecologist', 'Steward'];
+  const goals = [
+    'Finish with a thriving producer, primary consumer and predator.',
+    'Keep all three roles filled and finish with five thriving species.',
+    'Finish with six thriving species, meet all three soil targets and use prescribed fire without early burns or wildfires.',
+    'You earned every star in Pine Flatwoods.'
+  ];
+  if(prairie) goals[1]='Keep all three roles filled and finish with seven thriving species.';
+  if(prairie) goals[2]='Finish with all eight thriving, meet soil targets and reach peak drought with 60 water. Avoid wildfires and burns during regrowth.';
+  if(extra)goals[2]='Finish with all eight thriving, meet all soil targets and reach the '+hazard+' with '+resource.toLowerCase()+' at '+target+'.';
+  if(forest)goals[2]='Finish with all eight thriving, 35–60 floor light and all three soil targets met.';
+  goals[3]='You earned every star in '+habitatName+'.';
+  let record=records[mode];
   function finish() {
     running = false;
     const made = RACE.thriving(g), full = RACE.filled(g);
+    const {score,processes,burns,early,fires}=RACE.report(g);
+    const labels={shredding:'Leaf shredding',recycling:'N recycling',fixation:'N fixation'};
+    const newlyEarned = awards.slice(record,score);
+    if(!practice)records[mode] = record = Math.max(record,score);
+    if(!practice)try { localStorage.setItem(KEY+'-soil-stars', record); } catch { /* Session only. */ }
     let best = made.length;
-    try { best = Math.max(best, Number(localStorage.getItem(KEY)) || 0); localStorage.setItem(KEY, best); } catch { /* private windows may not save */ }
-    const crash = made.length < 6 && g.crashes.find((c) => c.cause !== 'hurricane');
-    dialog(`<h1>Biodiversity: ${made.length} of 6 species</h1>
-      <p class="result">${IDS.map((id) => `<span class="${made.includes(id) ? '' : 'gone'}" role="img" aria-label="${SPECIES[id].name}: ${made.includes(id) ? 'thriving' : 'not thriving'}">${SPECIES[id].pic}<small>${made.includes(id) ? '✓' : '✗'}</small></span>`).join('')}</p>
-      <p class="jobs">${Object.entries(NICHES).map(([n, name]) => `<span class="${full.includes(n) ? 'filled' : ''}">${name} niche ${full.includes(n) ? '✓' : 'empty'}</span>`).join('')}</p>
-      ${crash ? `<p>${crash.t < STORM ? `With ${clock(STORM - crash.t)} left` : 'After the storm'}, ${PLURAL[crash.id].toLowerCase()} ${WHY[crash.cause]}.</p>` : ''}
-      <p>Your best biodiversity: <strong>${best} of 6</strong></p>
+    if(!practice)try { best = Math.max(best, Number(localStorage.getItem(KEY)) || 0); localStorage.setItem(KEY, best); } catch { /* private windows may not save */ }
+    const crash = made.length < IDS.length && g.crashes.find((c) => c.cause !== 'hurricane');
+    dialog(`<div class="caption">${habitatName} &nbsp; / &nbsp; ${practice?"Practice report":"Round report"}</div>
+      <div class="stars" aria-label="${score} of 3 stars">${stars(score)}</div>
+      <h1>${awards[score-1] || 'Round complete'}</h1>
+      <strong>${made.length} of ${IDS.length} above-ground species thriving</strong>
+      <small>Before ${hazard} <b>${g.beforeCount}</b> → At impact <b>${g.impactCount}</b> → After recovery <b>${made.length}</b></small>
+      <p class="result">${IDS.map((id) => `<span class="${made.includes(id) ? '' : 'gone'}" role="img" aria-label="${SPECIES[id].name}: ${made.includes(id) ? 'thriving' : 'not thriving'}">${specimen(id)}<small>${made.includes(id) ? '✓' : '✗'}</small></span>`).join('')}</p>
+      <p class="jobs">${Object.entries(NICHES).map(([n, name]) => `<span class="${full.includes(n) ? 'filled' : ''}">${name} ${full.includes(n) ? '✓' : 'empty'}</span>`).join('')}</p>
+      ${crash ? `<p>${crash.t < STORM ? `With ${clock(STORM - crash.t)} left` : 'During recovery'}, ${PLURAL[crash.id].toLowerCase()} ${WHY[crash.cause]}.</p>` : ''}
+      <div class="summary">
+        ${forest?`<b>Deforestation · Final floor light ${Math.floor(g.water)} / 100 · Target 35–60</b>
+          <div id="reportBadges">${badges()}</div><table class="trajectory"><caption>Population index · 0–100</caption>
+          <tr><th>Species</th><th>Before</th><th>Cut</th><th>+30 s</th><th>+120 s</th></tr>
+          ${['yaupon','pea','bison','ferret'].map(id=>`<tr><th>${SPECIES[id].name}</th>${[g.beforeStorm,g.impact,g.observed,g.pop].map(p=>`<td>${Math.round(p[id])}</td>`).join('')}</tr>`).join('')}</table>
+          <small>Did the animals decline at the same time as the trees? What remained in the soil?</small>`:prairie?`<b>${resource} at ${hazard} · ${Math.floor(forest?g.water:g.reserve)} / 100 · Target ${target}</b>`:score>0&&!practice?'<b>Tallgrass Prairie unlocked in the Atlas</b>':''}
+        <strong>Soil activity · ${END-STORM}-second recovery average / target per second</strong>
+        <div class="processes">${processes.map(({key,target,rate,met})=>
+          `<div class="${met?'met':'short'}">${labels[key]}<br><b>${rate.toFixed(2)} / ${target.toFixed(2)}</b> ${met?'✓':'↓'}</div>`).join('')}</div>
+        ${score>0 && !practice && mode>0 && mode<4?`<b>${habitats[mode+1]} unlocked in the Atlas</b>`:''}
+        <div ${extra?'hidden':''}>Prescribed burns <b>${burns}</b> · During regrowth <b>${early}</b> · Wildfires <b>${fires}</b> · Vulture visits <b>${g.visits}</b></div>
+        ${!practice && newlyEarned.length ? `<strong>New achievements &nbsp; · &nbsp; ${newlyEarned.join(' · ')}</strong>` : ''}
+        <p>${score < 3 ? '<b>Next star</b> &nbsp; ' : ''}${goals[score]}</p>
+      </div>
+      <small ${practice?"hidden":""}>Personal bests &nbsp; · &nbsp; ${record}/3 stars &nbsp; · &nbsp; ${best}/${IDS.length} thriving</small>
       <button class="big">Play again</button>`);
   }
 
@@ -537,12 +1458,15 @@ const RACE = (() => {
   $('burnfx').innerHTML = stats(BURN) + '<span class="up">Clears 🔥</span>';
   $('speed').oninput = setSpeed;
   setSpeed();
-  $('dialog').addEventListener('cancel', (e) => e.preventDefault());
-
-  g = RACE.newRace();
+  g=RACE.newRace();
   draw();
-  dialog(`<p class="result" aria-hidden="true">🌾 🦗 🐭 🐺</p><h1>Tipping Point</h1><p><strong>A hurricane is coming.</strong><br>Grow a living woods that can bounce back.</p><button class="big">Start</button>`);
+  dialog(`<div class="plate"></div><div class="caption">Habitat ${'0'+(mode+1)}${practice?' · Practice':''} · ${habitatName}</div>
+    <h1>${habitatName}</h1>
+    <p>${forest?'Build a layered forest. A disturbance arrives in four minutes, followed by two minutes of change. Sloths feed in the canopy and harpy eagles hunt them there.':coast?'Build a living barrier before storm surge. Protect the grasses that anchor the sand and support beach mice and marsh rabbits.':prairie?'Bison graze away fuel but can strip grass cover. Black-footed ferrets need prairie dogs for prey and burrows. Can you keep all eight species thriving through drought?':'A hurricane arrives in four minutes. Start with plants, build a food web and see what thrives after the storm.'}</p>
+    <small>${stars(record)} · ${goals[record]}</small>
+    <button class="big">Start round →</button>`);
 }
+atlas();
 </script>
 </body>
 </html>
