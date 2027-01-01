@@ -44,3 +44,15 @@ test('race: populations stay between 0 and 100, and nobody acts after the storm'
     assert.equal(g.t, RACE.END);
   }
 });
+
+test('race: a niche is filled only while one of its species thrives', () => {
+  const g = RACE.newRace();
+  assert.deepEqual(RACE.filled(g), []);
+  g.pop.pea = 30;
+  g.pop.mouse = 10;
+  assert.deepEqual(RACE.filled(g), ['producer']);
+  g.pop.grasshopper = 30;
+  g.pop.coyote = 12;
+  assert.deepEqual(RACE.filled(g), ['producer', 'consumer', 'predator']);
+  assert.ok(RACE.IDS.every((id) => RACE.NICHES[RACE.SPECIES[id].niche]));
+});

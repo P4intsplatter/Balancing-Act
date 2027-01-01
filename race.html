@@ -9,7 +9,7 @@
 :root { color-scheme: light; --ink: #1d2a22; --soft: #55635a; --line: #cfd8d1; --pine: #1f5c3d; --alert: #9a3412; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: #f3f6f3; color: var(--ink); font: 16px/1.35 system-ui, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 1060px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+main { max-width: 1060px; margin: 0 auto; padding: 10px 12px; display: grid; gap: 9px; }
 h1, h2, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
@@ -31,22 +31,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .storm b { background: #1f5b8f; }
 .fuel b { background: #c2410c; }
 .mystery b { background: #6b4ba3; }
-.gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.gauges { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 16px; }
+.life { display: flex; gap: 6px; font-size: 19px; line-height: 1; height: 20px; }
+.life span { filter: grayscale(1); opacity: .28; transition: opacity .4s; }
+.life span.on { filter: none; opacity: 1; }
 .gauges label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
 
-.land { position: relative; height: clamp(110px, 22vh, 210px); border-radius: 8px; overflow: hidden; background: linear-gradient(#cfe6f2 0 38%, #b99f78 38%); }
+.land { position: relative; height: clamp(100px, 17vh, 200px); border-radius: 8px; overflow: hidden; background: linear-gradient(#cfe6f2 0 38%, #b99f78 38%); }
 .land.storm { background: linear-gradient(#73828c 0 38%, #8d7a5d 38%); }
 .land.fire { background: linear-gradient(#e9b384 0 38%, #7a5137 38%); }
 .land i { position: absolute; font-style: normal; transform: translate(-50%, -100%) scale(0); transition: transform .5s; }
 .land i.on { transform: translate(-50%, -100%) scale(1); }
-.news { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 20px; font-weight: 700; }
+.news { z-index: 200; position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 20px; font-weight: 700; }
 .news span { background: #fff; padding: 4px 14px; border-radius: 6px; }
 .news span:empty { display: none; }
 
 .charge { display: grid; grid-template-columns: 9em 1fr; gap: 10px; align-items: center; }
 .charge .meter b { background: #e0a100; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.card { position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 2px 8px; align-items: center; text-align: left; min-height: 92px; padding: 8px 10px; background: #fff; border: 2px solid var(--pine); border-radius: 8px; }
+.slot { padding: 4px 8px 8px; border: 2px dashed #9aa69e; border-radius: 10px; background: #e9ede9; }
+.slot.filled { border: 2px solid #2f9e63; background: #dcefe2; }
+.slot h2 { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 15px; line-height: 1.3; }
+.slot h2 span { color: var(--soft); }
+.slot.filled h2 span { color: var(--pine); }
+.slot > div { display: grid; gap: 8px; }
+.slot.producer { grid-column: span 3; }
+.slot.producer > div { grid-template-columns: repeat(3, 1fr); }
+.slot.consumer { grid-column: span 2; }
+.slot.consumer > div { grid-template-columns: repeat(2, 1fr); }
+.card { position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 2px 8px; align-items: center; text-align: left; min-height: 88px; padding: 6px 10px; background: #fff; border: 2px solid var(--pine); border-radius: 8px; }
 .card .pic { font-size: 34px; grid-row: 1 / 3; }
 .card .name { font-weight: 700; }
 .card .plus { font-weight: 700; color: var(--pine); font-size: 24px; line-height: 1; }
@@ -70,7 +83,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card.locked .pic { filter: grayscale(1); opacity: .55; }
 .card.locked .meter b { background: #6f7d74; }
 .card.fresh { border-color: #e0a100; background: #fff8df; }
-.burn { min-height: 54px; padding: 6px 22px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; font-weight: 700; font-size: 18px; }
+.burn { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 20px; min-height: 46px; padding: 4px 22px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; font-weight: 700; font-size: 18px; }
 .burn .fx { justify-content: center; }
 .watching .gauges, .watching .charge, .watching .cards, .watching .burn { filter: grayscale(1); opacity: .4; }
 .speed { display: grid; grid-template-columns: auto 150px auto; gap: 0 8px; align-items: center; font-weight: 600; }
@@ -85,10 +98,15 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
 .result { display: flex; gap: 8px; font-size: 38px; }
 .result span { display: grid; font-size: 38px; }
 .result .gone { filter: grayscale(1); opacity: .4; }
+.jobs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.jobs span { padding: 3px 12px; border: 2px dashed #9aa69e; border-radius: 6px; color: var(--soft); font-weight: 600; }
+.jobs span.filled { border: 2px solid #2f9e63; background: #dcefe2; color: var(--ink); }
 .result small { font-size: 15px; font-weight: 700; }
 
 @media (max-width: 640px) {
-  .cards { grid-template-columns: repeat(2, 1fr); }
+  .cards { grid-template-columns: 1fr; }
+  .slot.producer, .slot.consumer { grid-column: auto; }
+  .slot.producer > div { grid-template-columns: repeat(2, 1fr); }
   .card { grid-template-columns: 34px 1fr auto; padding: 8px; }
   .card .pic { font-size: 26px; }
   .card .name { font-size: 15px; }
@@ -96,7 +114,7 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
   .top { flex-wrap: wrap; }
   .speed { flex: 1; grid-template-columns: auto 1fr auto; }
   .clock { flex-basis: 100%; }
-  .gauges { gap: 8px; }
+  .gauges { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .land i { transition: none; } .helped::after, .hurt::after { animation-name: hold; } }
 </style>
@@ -110,6 +128,7 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
   </div>
   <div class="land" id="land"><p class="news"><span id="news"></span></p></div>
   <div class="gauges">
+    <div><label>Biodiversity <span id="lifeword">0 of 6</span></label><span class="life" id="life" aria-hidden="true"></span></div>
     <div id="soilbox"><label><span><b class="n">N</b> Soil nitrogen</span> <span id="soilword"></span></label><span class="meter"><b id="soil"></b></span></div>
     <div><label>Resilience <span aria-hidden="true">?</span></label><span class="meter mystery"><b id="resilience"></b></span></div>
     <div id="fuelbox" class="risk"><label><span>🔥 Fire fuel</span> <span id="fuelword"></span></label><span class="meter fuel"><b id="fuel"></b></span></div>
@@ -127,13 +146,14 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
 const RACE = (() => {
   const STEP = 0.25, STORM = 240, END = 285, RECHARGE = 4.5;
   const SPECIES = {
-    wiregrass: { name: 'Wiregrass', pic: '🌾', add: 10, healthy: 25, unlock: null, helps: ['grasshopper', 'mouse'], hurts: ['soil'], fire: 1 },
-    pea: { name: 'Partridge pea', pic: '🌼', add: 10, healthy: 25, unlock: null, helps: ['soil', 'grasshopper', 'mouse'], hurts: [], fire: 0 },
-    yaupon: { name: 'Yaupon', pic: '🌳', add: 10, healthy: 25, unlock: { of: 'soil', need: 42, text: 'Needs soil nitrogen' }, helps: ['mouse'], hurts: ['wiregrass', 'pea', 'soil'], fire: 3 },
-    grasshopper: { name: 'Grasshopper', pic: '🦗', add: 12, healthy: 25, unlock: { of: 'plants', need: 75, text: 'Needs more plants' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
-    mouse: { name: 'Mouse', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs more yaupon' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
-    coyote: { name: 'Coyote', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs more mice' }, helps: ['wiregrass', 'pea'], hurts: ['mouse', 'grasshopper'], fire: 0 },
+    wiregrass: { name: 'Wiregrass', niche: 'producer', pic: '🌾', add: 10, healthy: 25, unlock: null, helps: ['grasshopper', 'mouse'], hurts: ['soil'], fire: 1 },
+    pea: { name: 'Partridge pea', niche: 'producer', pic: '🌼', add: 10, healthy: 25, unlock: null, helps: ['soil', 'grasshopper', 'mouse'], hurts: [], fire: 0 },
+    yaupon: { name: 'Yaupon', niche: 'producer', pic: '🌳', add: 10, healthy: 25, unlock: { of: 'soil', need: 42, text: 'Needs soil nitrogen' }, helps: ['mouse'], hurts: ['wiregrass', 'pea', 'soil'], fire: 3 },
+    grasshopper: { name: 'Grasshopper', niche: 'consumer', pic: '🦗', add: 12, healthy: 25, unlock: { of: 'plants', need: 75, text: 'Needs more plants' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
+    mouse: { name: 'Mouse', niche: 'consumer', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs more yaupon' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
+    coyote: { name: 'Coyote', niche: 'predator', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs more mice' }, helps: ['wiregrass', 'pea'], hurts: ['mouse', 'grasshopper'], fire: 0 },
   };
+  const NICHES = { producer: 'Producer', consumer: 'Primary consumer', predator: 'Predator' };
   // What the cards show. These must match the rules in step() and fire().
   const BURN = { helps: ['wiregrass', 'pea'], hurts: ['yaupon'] };
   const IDS = Object.keys(SPECIES);
@@ -150,6 +170,9 @@ const RACE = (() => {
   const level = (g, what) => (what === 'soil' ? g.soil : what === 'plants' ? g.pop.wiregrass + g.pop.pea : g.pop[what]);
   const unlockShare = (g, id) => (g.open[id] ? 1 : clamp(level(g, SPECIES[id].unlock.of) / SPECIES[id].unlock.need, 0, 1));
   const thriving = (g) => IDS.filter((id) => g.pop[id] >= SPECIES[id].healthy);
+
+  // A niche is filled while at least one of its species is thriving.
+  const filled = (g) => Object.keys(NICHES).filter((n) => thriving(g).some((id) => SPECIES[id].niche === n));
 
   function canDo(g, what) {
     if (g.t >= STORM || g.charge < 1) return false; // after the storm, the woods are on their own
@@ -282,14 +305,14 @@ const RACE = (() => {
     return IDS.reduce((a, id) => a + Math.min(1, g.pop[id] / (1.8 * SPECIES[id].healthy)), 0) / IDS.length;
   }
 
-  return { STEP, STORM, END, SPECIES, BURN, IDS, newRace, step, act, canDo, unlockShare, thriving, regrowing, resilience };
+  return { STEP, STORM, END, SPECIES, NICHES, BURN, IDS, newRace, step, act, canDo, unlockShare, thriving, filled, regrowing, resilience };
 })();
 </script>
 
 <script>
 {
   const $ = (id) => document.getElementById(id);
-  const { SPECIES, BURN, IDS, STORM, END, STEP } = RACE;
+  const { SPECIES, NICHES, BURN, IDS, STORM, END, STEP } = RACE;
   const KEY = 'balancing-act-race-best';
   const SAY = {
     crowded: 'crowded', 'low nitrogen': 'needs nitrogen',
@@ -329,15 +352,26 @@ const RACE = (() => {
     if (x.fire) $('fuelbox').classList.add('hurt');
   }
 
-  // Build the cards and the landscape once, then only update them.
+  // Build the niche slots, cards, and landscape once, then only update them.
+  const slots = {};
+  for (const [n, name] of Object.entries(NICHES)) {
+    const el = document.createElement('section');
+    el.className = `slot ${n}`;
+    el.innerHTML = `<h2>${name} niche <span></span></h2><div></div>`;
+    $('cards').append(el);
+    slots[n] = { el, word: el.querySelector('h2 span'), row: el.querySelector('div'), told: false };
+  }
   const cards = {};
   for (const id of IDS) {
     const b = document.createElement('button');
     b.className = 'card';
     b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="plus" aria-hidden="true">+</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span><span class="fx">${stats(SPECIES[id])}</span>`;
     b.onclick = () => { flash(SPECIES[id]); if (running && RACE.act(g, id)) { b.classList.remove('fresh'); draw(); } };
-    $('cards').append(b);
-    cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('.meter b'), plus: b.querySelector('.plus'), pics: [] };
+    slots[SPECIES[id].niche].row.append(b);
+    const pip = document.createElement('span');
+    pip.textContent = SPECIES[id].pic;
+    $('life').append(pip);
+    cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('.meter b'), plus: b.querySelector('.plus'), pip, pics: [] };
   }
   const SIZE = { wiregrass: 24, pea: 20, yaupon: 38, grasshopper: 18, mouse: 20, coyote: 32 };
   IDS.forEach((id, k) => {
@@ -381,8 +415,15 @@ const RACE = (() => {
     scale($('resilience'), RACE.resilience(g));
     scale($('chargebar'), before ? g.charge : 0);
     text($('chargeword'), !before ? 'No moves now' : g.charge >= 1 ? 'Ready: pick one' : 'Next move...');
+    const alive = RACE.thriving(g), full = RACE.filled(g);
+    text($('lifeword'), `${alive.length} of 6`);
+    for (const n of Object.keys(NICHES)) {
+      slots[n].el.classList.toggle('filled', full.includes(n));
+      text(slots[n].word, full.includes(n) ? 'filled ✓' : 'empty');
+    }
     for (const id of IDS) {
       const c = cards[id], open = !!g.open[id], can = RACE.canDo(g, id);
+      c.pip.classList.toggle('on', alive.includes(id));
       c.b.classList.toggle('locked', !open);
       c.b.classList.toggle('down', open && g.pop[id] > 0 && g.trend[id] < -0.12);
       c.b.setAttribute('aria-disabled', String(!can));
@@ -394,7 +435,12 @@ const RACE = (() => {
     }
     text($('burnword'), g.fuel >= 60 ? '🔥 Big, hot burn' : RACE.regrowing(g) ? '🔥 Burn (plants still regrowing)' : '🔥 Small burn');
     $('burn').setAttribute('aria-disabled', String(!RACE.canDo(g, 'burn')));
-    if (performance.now() > newsUntil) text($('news'), before ? '' : '👀 Just watch. Can your woods bounce back?');
+    if (performance.now() > newsUntil) {
+      // Niche news waits for its turn, so it never covers a fire, storm, or crash.
+      const n = Object.keys(NICHES).find((k) => slots[k].told !== full.includes(k));
+      if (n) { slots[n].told = full.includes(n); news(`${NICHES[n]} niche ${slots[n].told ? 'filled!' : 'is empty!'}`, 2.5); }
+      else text($('news'), before ? '' : `👀 Just watch. Biodiversity: ${alive.length} of 6`);
+    }
     if (performance.now() > skyUntil) $('land').classList.remove('fire', 'storm');
   }
 
@@ -427,6 +473,7 @@ const RACE = (() => {
     for (const id of IDS) cards[id].b.classList.remove('fresh');
     $('land').classList.remove('fire', 'storm');
     flash(null);
+    for (const slot of Object.values(slots)) slot.told = false;
     $('dialog').close();
     running = true;
     news('Tap a plant to start', 6);
@@ -443,14 +490,15 @@ const RACE = (() => {
 
   function finish() {
     running = false;
-    const made = RACE.thriving(g);
+    const made = RACE.thriving(g), full = RACE.filled(g);
     let best = made.length;
     try { best = Math.max(best, Number(localStorage.getItem(KEY)) || 0); localStorage.setItem(KEY, best); } catch { /* private windows may not save */ }
     const crash = made.length < 6 && g.crashes.find((c) => c.cause !== 'hurricane');
-    dialog(`<h1>${made.length} of 6 thriving</h1>
+    dialog(`<h1>Biodiversity: ${made.length} of 6 species</h1>
       <p class="result">${IDS.map((id) => `<span class="${made.includes(id) ? '' : 'gone'}" role="img" aria-label="${SPECIES[id].name}: ${made.includes(id) ? 'thriving' : 'not thriving'}">${SPECIES[id].pic}<small>${made.includes(id) ? '✓' : '✗'}</small></span>`).join('')}</p>
+      <p class="jobs">${Object.entries(NICHES).map(([n, name]) => `<span class="${full.includes(n) ? 'filled' : ''}">${name} niche ${full.includes(n) ? '✓' : 'empty'}</span>`).join('')}</p>
       ${crash ? `<p>${crash.t < STORM ? `With ${clock(STORM - crash.t)} left` : 'After the storm'}, ${PLURAL[crash.id].toLowerCase()} ${WHY[crash.cause]}.</p>` : ''}
-      <p>Your best: <strong>${best} of 6</strong></p>
+      <p>Your best biodiversity: <strong>${best} of 6</strong></p>
       <button class="big">Play again</button>`);
   }
 
