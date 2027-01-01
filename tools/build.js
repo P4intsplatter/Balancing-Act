@@ -1,4 +1,4 @@
-// Packs the whole game into one file that opens with a double-click. Use: npm run build
+// Packs the turn-based game into one file that opens with a double-click. Use: npm run build
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -6,7 +6,7 @@ const root = new URL('..', import.meta.url);
 const read = (f) => readFile(new URL(f, root), 'utf8');
 const strip = (js) => js.replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
 
-const [page, css, ...parts] = await Promise.all(['index.html', 'style.css', 'src/flatwoods.js', 'src/scenarios.js', 'src/engine.js', 'src/screen.js'].map(read));
+const [page, css, ...parts] = await Promise.all(['turn-based.html', 'style.css', 'src/flatwoods.js', 'src/scenarios.js', 'src/engine.js', 'src/screen.js'].map(read));
 const screen = parts.pop();
 // The screen goes in its own block so its names cannot clash with the engine's.
 const code = `${parts.map(strip).join('\n')}\n{\n${strip(screen)}\n}`;
