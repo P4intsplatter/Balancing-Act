@@ -46,3 +46,14 @@ test('Logging removes trees, animals respond later, restoration takes time',()=>
  assert.equal(g.plantings.length,0);
  assert.equal(r.END,360);
 });
+test('Rodent cards show the third food source and all named links exist locally',()=>{
+ for(let mode=0;mode<4;mode++){
+  const r=RACE.createRace(mode);
+  assert.ok(r.SPECIES.mouse.hurts.includes('yaupon'));
+  for(const species of Object.values(r.SPECIES)){
+   for(const key of [...species.helps,...species.hurts]){
+    assert.ok(key==='soil'||r.IDS.includes(key));
+   }
+  }
+ }
+});

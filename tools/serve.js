@@ -10,7 +10,7 @@ http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   const file = path.slice(1) + (path.endsWith('/') ? 'index.html' : '');
   // Only the page's own files are served.
-  if (!/^(art\/(field\.css|fir\.webp|soil-life\.webp|meadow\.webp|lava\.webp|pioneers\.webp|dry\.webp|logged\.webp|biome[0-3]\.webp|herd\.webp|prairie\.webp|plains-grasshopper\.webp|plains\.webp|woods\.webp|species\.webp)|index\.html|race\.html|tests\/turn-based\/(index\.html|style\.css|src\/[a-z]+\.js|dist\/[a-z-]+\.html))$/.test(file)) { res.writeHead(404).end('Not found'); return; }
+  if (!/^(art\/(field\.css|beetle\.webp|fir\.webp|soil-life\.webp|meadow\.webp|lava\.webp|pioneers\.webp|dry\.webp|logged\.webp|biome[0-3]\.webp|herd\.webp|prairie\.webp|plains-grasshopper\.webp|plains\.webp|woods\.webp|species\.webp)|index\.html|race\.html|tests\/turn-based\/(index\.html|style\.css|src\/[a-z]+\.js|dist\/[a-z-]+\.html))$/.test(file)) { res.writeHead(404).end('Not found'); return; }
   try {
     const body = await readFile(new URL(file, new URL('..', import.meta.url)));
     res.writeHead(200, { 'content-type': `${TYPES[file.split('.').pop()]}; charset=utf-8`, 'cache-control': 'no-store' }).end(body);

@@ -63,3 +63,15 @@ test('Natural losses occur on the chosen turn without a shelter action',()=>{
   assert.match(exposed.note,/−/);
  }
 });
+test('A lapse in year 20 rules out the continuous web award',()=>{
+ const g=r.start(true);
+ g.p.fill(30);
+ g.history=Array.from({length:6},()=>({web:true,active:true}));
+ g.history[0].active=false;
+ assert.equal(r.score(g),2);
+});
+test('Rain cannot wash away more grains than are present',()=>{
+ const g=r.start(false,{1:'Rain'});
+ r.advance(g,-1);
+ assert.equal(g.mineral,.28);
+});
