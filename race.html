@@ -14,8 +14,7 @@ h1, h2, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.plain { min-height: 44px; padding: 6px 16px; border: 1px solid var(--pine); border-radius: 6px; background: #fff; color: var(--pine); font-weight: 600; }
-.plain[aria-pressed="true"], .big { background: var(--pine); color: #fff; }
+.big { background: var(--pine); color: #fff; }
 .big { min-height: 52px; padding: 8px 32px; border: 0; border-radius: 6px; font-size: 20px; font-weight: 700; }
 
 .top { display: flex; gap: 12px; align-items: center; }
@@ -26,7 +25,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .track small { font-weight: 600; }
 
 .meter { display: block; position: relative; height: 12px; background: #dbe3dd; border-radius: 3px; overflow: hidden; }
-.meter b { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--pine); }
+.meter b { transition: transform .2s linear; position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--pine); }
 .meter em { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
 .locked .meter em { display: none; }
 .storm b { background: #1f5b8f; }
@@ -35,7 +34,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .gauges label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
 
-.land { position: relative; height: 210px; border-radius: 8px; overflow: hidden; background: linear-gradient(#cfe6f2 0 38%, #b99f78 38%); }
+.land { position: relative; height: clamp(110px, 22vh, 210px); border-radius: 8px; overflow: hidden; background: linear-gradient(#cfe6f2 0 38%, #b99f78 38%); }
 .land.storm { background: linear-gradient(#73828c 0 38%, #8d7a5d 38%); }
 .land.fire { background: linear-gradient(#e9b384 0 38%, #7a5137 38%); }
 .land i { position: absolute; font-style: normal; transform: translate(-50%, -100%) scale(0); transition: transform .5s; }
@@ -47,12 +46,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .charge { display: grid; grid-template-columns: 9em 1fr; gap: 10px; align-items: center; }
 .charge .meter b { background: #e0a100; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.card { position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 2px 8px; align-items: center; text-align: left; min-height: 92px; padding: 10px; background: #fff; border: 2px solid var(--pine); border-radius: 8px; overflow: hidden; }
+.card { position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 2px 8px; align-items: center; text-align: left; min-height: 92px; padding: 8px 10px; background: #fff; border: 2px solid var(--pine); border-radius: 8px; }
 .card .pic { font-size: 34px; grid-row: 1 / 3; }
 .card .name { font-weight: 700; }
 .card .plus { font-weight: 700; color: var(--pine); font-size: 24px; line-height: 1; }
 .card .tag { grid-column: 2 / 4; color: var(--soft); }
 .card .meter { grid-column: 1 / 4; }
+.fx { grid-column: 1 / 4; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; font-weight: 600; }
+.fx > span { white-space: nowrap; }
+.up { color: var(--pine); }
+.dn { color: var(--alert); }
+.n { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--pine); color: #fff; font-size: 12px; font-weight: 700; }
+.helped, .hurt { position: relative; }
+.helped { box-shadow: 0 0 0 4px #2f9e63; }
+.hurt { box-shadow: 0 0 0 4px #c2410c; }
+.helped::after, .hurt::after { position: absolute; right: 6px; top: -12px; padding: 1px 8px; border-radius: 4px; color: #fff; font-size: 13px; font-weight: 700; z-index: 2; }
+.helped::after { content: '▲ helps'; background: #1f7a4a; }
+.hurt::after { content: '▼ hurts'; background: #b03a0a; }
+.gauges .hurt.risk::after { content: '▲ more fire risk'; }
+.gauges > div { border-radius: 4px; }
 .card.down .tag { color: var(--alert); font-weight: 700; }
 .card[aria-disabled="true"] { border-color: var(--line); cursor: default; }
 .card[aria-disabled="true"] .plus { color: #7b877f; }
@@ -61,6 +73,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card.locked .meter b { background: #6f7d74; }
 .card.fresh { border-color: #e0a100; background: #fff8df; }
 .burn { min-height: 54px; padding: 6px 22px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; font-weight: 700; font-size: 18px; }
+.burn .fx { justify-content: center; }
+.watching .gauges, .watching .charge, .watching .cards, .watching .burn { filter: grayscale(1); opacity: .4; }
+.speed { display: grid; grid-template-columns: auto 150px auto; gap: 0 8px; align-items: center; font-weight: 600; }
+.speed input { width: 100%; height: 32px; margin: 0; accent-color: var(--pine); }
+.speed output { grid-column: 1 / 4; text-align: center; font-size: 14px; line-height: 1; }
 .burn[aria-disabled="true"] { border-color: var(--line); color: #69756d; cursor: default; }
 
 dialog { border: 0; border-radius: 8px; padding: 28px; width: min(540px, calc(100% - 24px)); text-align: center; color: var(--ink); }
@@ -79,8 +96,8 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
   .card .name { font-size: 15px; }
   .card .plus { font-size: 16px; }
   .top { flex-wrap: wrap; }
+  .speed { flex: 1; grid-template-columns: auto 1fr auto; }
   .clock { flex-basis: 100%; }
-  .land { height: 150px; }
   .gauges { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .land i { transition: none; } }
@@ -91,18 +108,17 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
   <h1 class="sr">Balancing-Act: Storm Race</h1>
   <div class="top">
     <div class="clock" id="clock"><strong id="time">4:00</strong><div class="track"><small id="phase">until the hurricane 🌀</small><span class="meter storm"><b id="timebar"></b></span></div></div>
-    <button class="plain" id="slow" aria-pressed="false">Slow</button>
-    <button class="plain" id="pause" aria-pressed="false">Pause</button>
+    <div class="speed"><span aria-hidden="true">🐢</span><input type="range" id="speed" min="0" max="3" step="0.05" value="1" aria-label="Game speed"><span aria-hidden="true">🚀</span><output id="speedword" for="speed">Speed: normal</output></div>
   </div>
   <div class="land" id="land"><p class="news"><span id="news"></span></p></div>
   <div class="gauges">
-    <div><label>Soil nitrogen <span id="soilword"></span></label><span class="meter"><b id="soil"></b></span></div>
+    <div id="soilbox"><label><span><b class="n">N</b> Soil nitrogen</span> <span id="soilword"></span></label><span class="meter"><b id="soil"></b></span></div>
     <div><label>Resilience <span aria-hidden="true">?</span></label><span class="meter mystery"><b id="resilience"></b></span></div>
-    <div><label>Fire fuel <span id="fuelword"></span></label><span class="meter fuel"><b id="fuel"></b></span></div>
+    <div id="fuelbox" class="risk"><label><span>🔥 Fire fuel</span> <span id="fuelword"></span></label><span class="meter fuel"><b id="fuel"></b></span></div>
   </div>
   <div class="charge" id="charge"><strong id="chargeword">Ready!</strong><span class="meter"><b id="chargebar"></b></span></div>
   <div class="cards" id="cards"></div>
-  <button class="burn" id="burn">🔥 Small burn</button>
+  <button class="burn" id="burn"><span id="burnword">🔥 Small burn</span><span class="fx" id="burnfx"></span></button>
 </main>
 <div class="sr" id="announce" aria-live="polite"></div>
 <dialog id="dialog"><div id="dialogbody"></div></dialog>
@@ -113,13 +129,15 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
 const RACE = (() => {
   const STEP = 0.25, STORM = 240, END = 285, RECHARGE = 4.5;
   const SPECIES = {
-    wiregrass: { name: 'Wiregrass', pic: '🌾', add: 10, healthy: 25, unlock: null },
-    pea: { name: 'Partridge pea', pic: '🌼', add: 10, healthy: 25, unlock: null },
-    yaupon: { name: 'Yaupon', pic: '🌳', add: 10, healthy: 25, unlock: { of: 'soil', need: 42, text: 'Needs soil nitrogen' } },
-    grasshopper: { name: 'Grasshopper', pic: '🦗', add: 12, healthy: 25, unlock: { of: 'plants', need: 75, text: 'Needs more plants' } },
-    mouse: { name: 'Mouse', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs more yaupon' } },
-    coyote: { name: 'Coyote', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs more mice' } },
+    wiregrass: { name: 'Wiregrass', pic: '🌾', add: 10, healthy: 25, unlock: null, helps: ['grasshopper', 'mouse'], hurts: ['soil'], fire: 1 },
+    pea: { name: 'Partridge pea', pic: '🌼', add: 10, healthy: 25, unlock: null, helps: ['soil', 'grasshopper', 'mouse'], hurts: [], fire: 0 },
+    yaupon: { name: 'Yaupon', pic: '🌳', add: 10, healthy: 25, unlock: { of: 'soil', need: 42, text: 'Needs soil nitrogen' }, helps: ['mouse'], hurts: ['wiregrass', 'pea', 'soil'], fire: 3 },
+    grasshopper: { name: 'Grasshopper', pic: '🦗', add: 12, healthy: 25, unlock: { of: 'plants', need: 75, text: 'Needs more plants' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
+    mouse: { name: 'Mouse', pic: '🐭', add: 10, healthy: 25, unlock: { of: 'yaupon', need: 30, text: 'Needs more yaupon' }, helps: ['coyote'], hurts: ['wiregrass', 'pea'], fire: 0 },
+    coyote: { name: 'Coyote', pic: '🐺', add: 8, healthy: 12, unlock: { of: 'mouse', need: 45, text: 'Needs more mice' }, helps: ['wiregrass', 'pea'], hurts: ['mouse', 'grasshopper'], fire: 0 },
   };
+  // What the cards show. These must match the rules in step() and fire().
+  const BURN = { helps: ['wiregrass', 'pea'], hurts: ['yaupon'] };
   const IDS = Object.keys(SPECIES);
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
@@ -127,7 +145,7 @@ const RACE = (() => {
     const zero = () => Object.fromEntries(IDS.map((id) => [id, 0]));
     return {
       t: 0, soil: 20, fuel: 0, charge: 1, pop: zero(), trend: zero(), peak: zero(), blame: Object.fromEntries(IDS.map((id) => [id, {}])),
-      tag: Object.fromEntries(IDS.map((id) => [id, ''])), open: { wiregrass: true, pea: true }, lastFire: -99, struck: {}, crashes: [], events: [], beforeStorm: null, over: false,
+      tag: Object.fromEntries(IDS.map((id) => [id, ''])), open: { wiregrass: true, pea: true }, lastFire: -99, eater: {}, struck: {}, crashes: [], events: [], beforeStorm: null, over: false,
     };
   }
 
@@ -218,10 +236,14 @@ const RACE = (() => {
     eat('grasshopper', plants, want, 0.06, 65);
     eat('mouse', plants + berries, want, 0.05, 100);
 
-    // Coyotes need plenty of mice. Scarce mice are harder to find.
-    const hunting = 1.3 * p.coyote / (p.mouse + 1);
-    loss('mouse', 0.04 * Math.min(hunting, 2.5) * clamp(p.mouse / 25, 0.3, 1), 'eaten');
-    eat('coyote', p.mouse, 1.3 * p.coyote, 0.03, 60);
+    // Coyotes need plenty of mice. Grasshoppers are a small extra. Scarce prey are harder to find.
+    const prey = p.mouse + 0.15 * p.grasshopper;
+    const hunting = 1.3 * p.coyote / (prey + 1);
+    loss('mouse', (0.04 * Math.min(hunting, 2.5) + 0.08 * clamp(hunting - 1.3, 0, 2)) * clamp(p.mouse / 25, 0.3, 1), 'eaten');
+    loss('grasshopper', 0.012 * Math.min(hunting, 2.5) * clamp(p.grasshopper / 25, 0.3, 1), 'eaten');
+    eat('coyote', prey, 1.3 * p.coyote, 0.03, 60);
+    const grazer = 1.1 * p.mouse * (plants / (plants + berries || 1)) > 0.55 * p.grasshopper ? 'mouse' : 'grasshopper';
+    g.eater = { wiregrass: grazer, pea: grazer, mouse: 'coyote', grasshopper: 'coyote' };
     loss('coyote', 0.002, 'old age');
 
     for (const id of IDS) {
@@ -262,18 +284,25 @@ const RACE = (() => {
     return IDS.reduce((a, id) => a + Math.min(1, g.pop[id] / (1.8 * SPECIES[id].healthy)), 0) / IDS.length;
   }
 
-  return { STEP, STORM, END, SPECIES, IDS, newRace, step, act, canDo, unlockShare, thriving, regrowing, resilience };
+  return { STEP, STORM, END, SPECIES, BURN, IDS, newRace, step, act, canDo, unlockShare, thriving, regrowing, resilience };
 })();
 </script>
 
 <script>
 {
   const $ = (id) => document.getElementById(id);
-  const { SPECIES, IDS, STORM, END, STEP } = RACE;
+  const { SPECIES, BURN, IDS, STORM, END, STEP } = RACE;
   const KEY = 'balancing-act-race-best';
   const SAY = {
-    eaten: 'being eaten', hungry: 'hungry!', shaded: 'too shady', crowded: 'crowded', 'low nitrogen': 'needs nitrogen',
+    crowded: 'crowded', 'low nitrogen': 'needs nitrogen',
     'old age': 'steady', growing: 'growing', steady: 'steady', '': 'none yet',
+  };
+  const say = (id) => {
+    const tag = g.tag[id];
+    if (tag === 'eaten') return `eaten by ${SPECIES[g.eater[id]].pic}`;
+    if (tag === 'shaded') return `shaded by ${SPECIES.yaupon.pic}`;
+    if (tag === 'hungry') return `hungry: needs ${id === 'coyote' ? SPECIES.mouse.pic : SPECIES.wiregrass.pic + SPECIES.pea.pic}`;
+    return SAY[tag];
   };
   const WHY = {
     eaten: 'got eaten too fast', hungry: 'ran out of food', shaded: 'were shaded out', crowded: 'got too crowded', 'low nitrogen': 'ran low on nitrogen',
@@ -281,20 +310,46 @@ const RACE = (() => {
   };
   const PLURAL = { wiregrass: 'Wiregrass plants', pea: 'Partridge peas', yaupon: 'Yaupons', grasshopper: 'Grasshoppers', mouse: 'Mice', coyote: 'Coyotes' };
 
-  let g, running = false, paused = false, slow = false, last = 0, owed = 0, seen = 0, newsUntil = 0, skyUntil = 0;
+  let g, running = false, speed = 1, last = 0, owed = 0, seen = 0, newsUntil = 0, skyUntil = 0;
   const scale = (el, x) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, x))})`; };
   const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  // The stats line on each card, and the glow that shows what a card affects.
+  const icons = (list) => list.map((t) => (t === 'soil' ? '<b class="n">N</b>' : SPECIES[t].pic)).join(' ');
+  const names = (list) => list.map((t) => (t === 'soil' ? 'soil nitrogen' : SPECIES[t].name)).join(', ');
+  const stat = (kind, word, list) => (list.length ? `<span class="${kind}">${word} <span aria-hidden="true">${icons(list)}</span><span class="sr">${names(list)}.</span></span>` : '');
+  const stats = (x) => stat('up', '▲ Helps', x.helps) + stat('dn', '▼ Hurts', x.hurts)
+    + (x.fire ? `<span class="dn">Fire risk <span aria-hidden="true">${'🔥'.repeat(x.fire)}</span><span class="sr">${x.fire} of 3.</span></span>` : '');
+  const box = (t) => (t === 'soil' ? $('soilbox') : cards[t].b);
+  let glowing = null, holdUntil = 0;
+  function glow(x) {
+    for (const el of [$('soilbox'), $('fuelbox'), ...IDS.map((id) => cards[id].b)]) el.classList.remove('helped', 'hurt');
+    glowing = x;
+    if (!x) return;
+    for (const t of x.helps) box(t).classList.add('helped');
+    for (const t of x.hurts) box(t).classList.add('hurt');
+    if (x.fire) $('fuelbox').classList.add('hurt');
+  }
+  function glowFor(b, x) { // point at a card, or tap it, to see what it affects
+    const fade = () => setTimeout(() => { if (glowing === x && performance.now() >= holdUntil && !b.matches(':hover')) glow(null); }, Math.max(0, holdUntil - performance.now()) + 20);
+    b.addEventListener('pointerenter', () => glow(x));
+    b.addEventListener('pointerleave', fade);
+    b.addEventListener('focus', () => { if (b.matches(':focus-visible')) glow(x); });
+    b.addEventListener('blur', fade);
+    b.addEventListener('click', () => { glow(x); holdUntil = performance.now() + 1500; fade(); });
+  }
 
   // Build the cards and the landscape once, then only update them.
   const cards = {};
   for (const id of IDS) {
     const b = document.createElement('button');
     b.className = 'card';
-    b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="plus" aria-hidden="true">+</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span>`;
+    b.innerHTML = `<span class="pic" aria-hidden="true">${SPECIES[id].pic}</span><span class="name">${SPECIES[id].name}</span><span class="plus" aria-hidden="true">+</span><span class="tag"></span><span class="meter"><b></b><em style="left:${SPECIES[id].healthy}%"></em></span><span class="fx">${stats(SPECIES[id])}</span>`;
     b.onclick = () => { if (running && RACE.act(g, id)) { b.classList.remove('fresh'); draw(); } };
+    glowFor(b, SPECIES[id]);
     $('cards').append(b);
-    cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('b'), plus: b.querySelector('.plus'), pics: [] };
+    cards[id] = { b, tag: b.querySelector('.tag'), bar: b.querySelector('.meter b'), plus: b.querySelector('.plus'), pics: [] };
   }
   const SIZE = { wiregrass: 24, pea: 20, yaupon: 38, grasshopper: 18, mouse: 20, coyote: 32 };
   IDS.forEach((id, k) => {
@@ -309,21 +364,25 @@ const RACE = (() => {
     }
   });
 
-  function news(message, seconds = 3) { text($('news'), message); text($('announce'), message); newsUntil = g.t + seconds; }
+  function news(message, seconds = 3) { text($('news'), message); text($('announce'), message); newsUntil = performance.now() + seconds * 1000; }
+  const sky = (kind, seconds) => { $('land').classList.remove('fire', 'storm'); $('land').classList.add(kind); skyUntil = performance.now() + seconds * 1000; };
 
   function readEvents() {
     for (; seen < g.events.length; seen++) {
       const e = g.events[seen];
       if (e.type === 'unlock') { news(`New: ${SPECIES[e.id].name}!`); cards[e.id].b.classList.add('fresh'); }
       if (e.type === 'crash' && !['hurricane', 'wildfire'].includes(e.cause)) news(`${PLURAL[e.id]} ${WHY[e.cause]}!`, 4);
-      if (e.type === 'wildfire') { news('🔥 Wildfire! Too much fuel.', 5); $('land').classList.add('fire'); skyUntil = g.t + 4; }
-      if (e.type === 'burn') { $('land').classList.add('fire'); skyUntil = g.t + 1.5; }
-      if (e.type === 'hurricane') { news('🌀 Hurricane! Can your woods bounce back?', 6); $('land').classList.add('storm'); skyUntil = g.t + 6; }
+      if (e.type === 'wildfire') { news('🔥 Wildfire! Too much fuel.', 5); sky('fire', 3); }
+      if (e.type === 'burn') sky('fire', 1.5);
+      if (e.type === 'hurricane') { news('🌀 Hurricane!', 2.5); sky('storm', 4); }
     }
   }
 
   function draw() {
     const before = g.t < STORM, left = before ? STORM - g.t : END - g.t;
+    $('game').classList.toggle('watching', !before);
+    for (const el of [$('cards'), $('burn')]) el.inert = !before;
+    if (!before && glowing) glow(null);
     text($('time'), clock(Math.ceil(left)));
     text($('phase'), before ? 'until the hurricane 🌀' : 'to bounce back on its own');
     scale($('timebar'), before ? left / STORM : left / (END - STORM));
@@ -334,22 +393,22 @@ const RACE = (() => {
     text($('fuelword'), g.fuel >= 75 ? 'danger!' : g.fuel >= 50 ? 'high' : '');
     scale($('resilience'), RACE.resilience(g));
     scale($('chargebar'), before ? g.charge : 0);
-    text($('chargeword'), !before ? 'Hands off!' : g.charge >= 1 ? 'Ready: pick one' : 'Next move...');
+    text($('chargeword'), !before ? 'No moves now' : g.charge >= 1 ? 'Ready: pick one' : 'Next move...');
     for (const id of IDS) {
       const c = cards[id], open = !!g.open[id], can = RACE.canDo(g, id);
       c.b.classList.toggle('locked', !open);
       c.b.classList.toggle('down', open && g.pop[id] > 0 && g.trend[id] < -0.12);
       c.b.setAttribute('aria-disabled', String(!can));
       scale(c.bar, open ? g.pop[id] / 100 : RACE.unlockShare(g, id));
-      text(c.tag, !open ? SPECIES[id].unlock.text : (g.trend[id] < -0.12 && g.pop[id] ? '▼ ' : g.trend[id] > 0.12 ? '▲ ' : '') + SAY[g.tag[id]]);
+      text(c.tag, !open ? SPECIES[id].unlock.text : (g.trend[id] < -0.12 && g.pop[id] ? '▼ ' : g.trend[id] > 0.12 ? '▲ ' : '') + say(id));
       text(c.plus, open ? '+' : '🔒');
       const show = g.pop[id] ? Math.max(1, Math.round(g.pop[id] / 10)) : 0;
       c.pics.forEach((i, n) => i.classList.toggle('on', n < show));
     }
-    text($('burn'), g.fuel >= 60 ? '🔥 Big, hot burn' : RACE.regrowing(g) ? '🔥 Burn (plants still regrowing)' : '🔥 Small burn');
+    text($('burnword'), g.fuel >= 60 ? '🔥 Big, hot burn' : RACE.regrowing(g) ? '🔥 Burn (plants still regrowing)' : '🔥 Small burn');
     $('burn').setAttribute('aria-disabled', String(!RACE.canDo(g, 'burn')));
-    if (g.t > newsUntil) text($('news'), '');
-    if (g.t > skyUntil) $('land').classList.remove('fire', 'storm');
+    if (performance.now() > newsUntil) text($('news'), before ? '' : '👀 Just watch. Can your woods bounce back?');
+    if (performance.now() > skyUntil) $('land').classList.remove('fire', 'storm');
   }
 
   function frame(now) {
@@ -357,24 +416,30 @@ const RACE = (() => {
     // A long gap means the tab was asleep, so that time is not counted.
     const passed = Math.min(1, (now - last) / 1000);
     last = now;
-    if (!paused) {
-      owed += passed * (slow ? 0.5 : 1);
-      while (owed >= STEP && !g.over) { RACE.step(g); owed -= STEP; }
-      readEvents();
-      draw();
-      if (g.over) { finish(); return; }
-    }
+    owed += passed * speed;
+    while (owed >= STEP && !g.over) { RACE.step(g); owed -= STEP; }
+    readEvents();
+    draw();
+    if (g.over) { finish(); return; }
     requestAnimationFrame(frame);
   }
 
-  function setPaused(on) { paused = on; $('pause').setAttribute('aria-pressed', String(on)); text($('pause'), on ? 'Play' : 'Pause'); }
+  // The slider runs 0 to 3: very, very slow, then normal at one third, fast at two thirds, and turbo.
+  const SPEEDS = [0.25, 1, 2.5, 10];
+  function setSpeed() {
+    const at = Number($('speed').value), k = Math.min(2, Math.floor(at));
+    speed = SPEEDS[k] * (SPEEDS[k + 1] / SPEEDS[k]) ** (at - k);
+    const word = at < 0.35 ? 'very, very slow' : at < 0.8 ? 'slow' : at <= 1.2 ? 'normal' : at <= 2.3 ? 'fast' : 'TURBO';
+    text($('speedword'), `Speed: ${word}`);
+    $('speed').setAttribute('aria-valuetext', word);
+  }
 
   function start() {
     g = RACE.newRace();
     seen = owed = newsUntil = skyUntil = 0;
     for (const id of IDS) cards[id].b.classList.remove('fresh');
     $('land').classList.remove('fire', 'storm');
-    setPaused(false);
+    glow(null);
     $('dialog').close();
     running = true;
     news('Tap a plant to start', 6);
@@ -403,9 +468,10 @@ const RACE = (() => {
   }
 
   $('burn').onclick = () => { if (running && RACE.act(g, 'burn')) { readEvents(); draw(); } };
-  $('pause').onclick = () => setPaused(!paused);
-  $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', String(slow)); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && running) setPaused(true); });
+  $('burnfx').innerHTML = stats(BURN) + '<span class="up">Clears 🔥</span>';
+  glowFor($('burn'), BURN);
+  $('speed').oninput = setSpeed;
+  setSpeed();
   $('dialog').addEventListener('cancel', (e) => e.preventDefault());
 
   g = RACE.newRace();

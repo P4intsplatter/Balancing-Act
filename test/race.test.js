@@ -14,8 +14,20 @@ test('race: a careful player can win, even acting only every 10 seconds', () => 
 });
 
 test('race: each big mistake costs species', () => {
-  for (const name of ['Does nothing', 'Never burns', 'Skips partridge pea', 'Too many mice', 'Too many coyotes', 'Plants only']) {
+  for (const name of ['Does nothing', 'Never burns', 'Skips partridge pea', 'Too many mice', 'Plants only']) {
     assert.ok(made(name) <= 3, name);
+  }
+});
+
+test('race: too many coyotes wipe out the mice, then starve', () => {
+  const end = RACE.thriving(play(PLAYERS['Too many coyotes']));
+  assert.ok(!end.includes('mouse') && !end.includes('coyote'));
+});
+
+test('race: every species has something it helps, and every named effect exists', () => {
+  for (const x of [...Object.values(RACE.SPECIES), RACE.BURN]) {
+    assert.ok(x.helps.length > 0);
+    for (const t of [...x.helps, ...x.hurts]) assert.ok(t === 'soil' || RACE.IDS.includes(t), t);
   }
 });
 
