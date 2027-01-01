@@ -1,11 +1,11 @@
 {
-  "name": "balancing-act",
+  "name": "tipping-point",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node tools/serve.js",
-    "build": "node tools/build.js",
+    "build": "node tests/turn-based/tools/build.js",
     "test": "node --test",
-    "balance": "node tools/balance.js"
+    "balance": "node tests/turn-based/tools/balance.js"
   }
 }

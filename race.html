@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Balancing-Act: Storm Race (test version)</title>
+<title>Tipping Point: Storm Race (test version)</title>
 <link rel="icon" href="data:,">
 <style>
 :root { color-scheme: light; --ink: #1d2a22; --soft: #55635a; --line: #cfd8d1; --pine: #1f5c3d; --alert: #9a3412; }
@@ -140,7 +140,7 @@ dialog h1 { font-size: 28px; line-height: 1.15; }
 </head>
 <body>
 <main id="game">
-  <h1 class="sr">Balancing-Act: Storm Race</h1>
+  <h1 class="sr">Tipping Point: Storm Race</h1>
   <div class="top">
     <div class="clock" id="clock"><strong id="time">4:00</strong><div class="track"><small id="phase">until the hurricane 🌀</small><span class="meter storm"><b id="timebar"></b></span></div></div>
     <div class="speed"><span aria-hidden="true">🐢</span><input type="range" id="speed" min="0" max="3" step="0.05" value="1" aria-label="Game speed"><span aria-hidden="true">🚀</span><output id="speedword" for="speed">Speed: normal</output></div>
@@ -541,7 +541,7 @@ const RACE = (() => {
 
   g = RACE.newRace();
   draw();
-  dialog(`<p class="result" aria-hidden="true">🌾 🦗 🐭 🐺</p><h1>A hurricane is coming.</h1><p>Grow a living woods that can bounce back.</p><button class="big">Start</button>`);
+  dialog(`<p class="result" aria-hidden="true">🌾 🦗 🐭 🐺</p><h1>Tipping Point</h1><p><strong>A hurricane is coming.</strong><br>Grow a living woods that can bounce back.</p><button class="big">Start</button>`);
 }
 </script>
 </body>
