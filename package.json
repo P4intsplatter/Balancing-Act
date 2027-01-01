@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.js",
-    "build": "node tests/turn-based/tools/build.js",
+    "build": "node tools/build.js",
     "test": "node --test",
-    "balance": "node tests/turn-based/tools/balance.js"
-  }
+    "balance": "node tools/balance.js"
+  },
+  "version": "0.6.6"
 }
